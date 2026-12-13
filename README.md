@@ -1,5 +1,10 @@
 # NEXORA.in — Multi-Category Marketplace Portfolio Project
 
+**Live Storefront:** https://nexora-store-zeta.vercel.app/  
+**Interactive API Explorer:** https://nexora-store-zeta.vercel.app/api-docs  
+**Live Health & DB Status:** https://nexora-store-zeta.vercel.app/api/health  
+**GitHub Repository:** https://github.com/mdzubair4g-art/nexora-store
+
 NEXORA.in is a modern full-stack e-commerce marketplace demonstration built with **React 18, Vite, Tailwind CSS, Node.js, Express REST API, PostgreSQL (`DATABASE_URL`) for persistent cloud deployments, and native SQLite (`node:sqlite`) for local zero-config development**.
 
 > **Sample data & demo notice:** Product listings (105 sample products), sample MRPs, demo stock counts, and simulated checkout records are illustrative portfolio data—not verified supplier inventory. Ratings are displayed only when genuine customer reviews exist in the database. UPI/card checkout simulates a gateway response only; no real payment provider is contacted and no money is charged. Postal PIN lookup identifies a postal area only and does not verify courier serviceability, shipping fees, or delivery dates.
@@ -129,5 +134,8 @@ npm start
 
 ## Repository & Live Deployment
 
-- **GitHub:** https://github.com/mdzubair4g-art/nexora-store
-- **Live Production URL:** https://nexora-store-zeta.vercel.app/
+- **Live Production Storefront:** https://nexora-store-zeta.vercel.app/
+- **Interactive API Explorer:** https://nexora-store-zeta.vercel.app/api-docs
+- **Live API Health Check:** https://nexora-store-zeta.vercel.app/api/health
+- **XML Sitemap:** https://nexora-store-zeta.vercel.app/sitemap.xml
+- **GitHub Repository:** https://github.com/mdzubair4g-art/nexora-store
