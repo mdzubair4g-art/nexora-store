@@ -30,10 +30,17 @@ jobs:
         run: |
           node --check server/server.js
           node --check server/db.js
+          node --check server/migrations.js
+          node --check server/seed.js
+          node --check server/data/catalogSeed.js
           node --check server/middleware/auth.js
           node --check server/routes/auth.js
+          node --check server/routes/coupons.js
+          node --check server/routes/docs.js
+          node --check server/routes/newsletter.js
           node --check server/routes/orders.js
-          node --check server/routes/products.js
           node --check server/routes/payments.js
-          node --check server/routes/wishlist.js
+          node --check server/routes/products.js
+          node --check server/routes/shipping.js
           node --check server/routes/stats.js
+          node --check server/routes/wishlist.js

@@ -13,9 +13,13 @@ export function WishlistProvider({ children }) {
   const userEmail = user?.email || null;
 
   const refreshWishlist = async () => {
-    if (!userEmail) { setWishlistIds([]); setWishlistItems([]); return; }
+    if (!userEmail) {
+      setWishlistIds([]);
+      setWishlistItems([]);
+      return;
+    }
     try {
-      const data = await api.getWishlist(userEmail);
+      const data = await api.getWishlist();
       setWishlistIds(data.productIds || []);
       setWishlistItems(data.items || []);
     } catch (err) {
@@ -28,10 +32,10 @@ export function WishlistProvider({ children }) {
   }, [userEmail]);
 
   const toggleWishlist = async (productId) => {
-    if (!user) { console.info('Sign in to save wishlist items.'); return; }
+    if (!user) return;
     try {
-      const res = await api.toggleWishlist(userEmail, productId);
-      setWishlistIds(res.productIds);
+      const res = await api.toggleWishlist(productId);
+      setWishlistIds(res.productIds || []);
       await refreshWishlist();
     } catch (err) {
       console.error('Wishlist toggle error:', err);
@@ -41,15 +45,17 @@ export function WishlistProvider({ children }) {
   const isWished = (id) => wishlistIds.includes(Number(id));
 
   return (
-    <WishlistContext.Provider value={{
-      wishlistIds,
-      wishlistItems,
-      toggleWishlist,
-      refreshWishlist,
-      isWished,
-      isWishlistOpen,
-      setIsWishlistOpen
-    }}>
+    <WishlistContext.Provider
+      value={{
+        wishlistIds,
+        wishlistItems,
+        toggleWishlist,
+        refreshWishlist,
+        isWished,
+        isWishlistOpen,
+        setIsWishlistOpen
+      }}
+    >
       {children}
     </WishlistContext.Provider>
   );

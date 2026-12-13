@@ -18,12 +18,12 @@ router.get('/methods', (req, res) => {
   });
 });
 
-router.post('/create-order', (req, res) => {
+router.post('/create-order', async (req, res) => {
   const amount = Number(req.body?.amount);
   const currency = req.body?.currency || 'INR';
 
   if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) {
-    logApiCall('POST', '/api/payments/create-order', 400, 'Invalid demo amount');
+    await logApiCall('POST', '/api/payments/create-order', 400, 'Invalid demo amount');
     return res.status(400).json({ error: 'Enter a valid order amount.' });
   }
 
@@ -34,7 +34,7 @@ router.post('/create-order', (req, res) => {
   const amountInPaise = Math.round(amount * 100);
   const demoOrderId = 'demo_order_' + crypto.randomBytes(8).toString('hex');
 
-  logApiCall('POST', '/api/payments/create-order', 200, 'Demo payment order created');
+  await logApiCall('POST', '/api/payments/create-order', 200, 'Demo payment order created');
   return res.json({
     id: demoOrderId,
     entity: 'demo_order',
@@ -49,7 +49,7 @@ router.post('/create-order', (req, res) => {
   });
 });
 
-router.post('/verify', (req, res) => {
+router.post('/verify', async (req, res) => {
   const { razorpay_order_id, method } = req.body || {};
 
   if (typeof razorpay_order_id !== 'string' || !razorpay_order_id.startsWith('demo_order_')) {
@@ -58,7 +58,7 @@ router.post('/verify', (req, res) => {
 
   const paymentId = 'demo_pay_' + crypto.randomBytes(8).toString('hex');
 
-  logApiCall('POST', '/api/payments/verify', 200, 'Demo payment simulated');
+  await logApiCall('POST', '/api/payments/verify', 200, 'Demo payment simulated');
   return res.json({
     verified: true,
     mode: 'demo',

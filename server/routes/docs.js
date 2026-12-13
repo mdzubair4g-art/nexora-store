@@ -30,7 +30,7 @@ const DOCS_HTML = `<!DOCTYPE html>
           <span class="text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-mono">v2.0 • Online</span>
         </h1>
         <p class="text-xs text-slate-400 mt-0.5">
-          Node.js + Express REST API with a SQLite demo database
+          Node.js + Express REST API (${db.engineName})
         </p>
       </div>
     </div>
@@ -49,7 +49,7 @@ const DOCS_HTML = `<!DOCTYPE html>
     <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 text-center">
       <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Products DB</div>
       <div id="statProducts" class="text-2xl font-black text-cyan-400 mt-1">...</div>
-      <div class="text-[10px] text-slate-500 mt-0.5">8 Departments</div>
+      <div class="text-[10px] text-slate-500 mt-0.5">11 Departments • 16 Collections</div>
     </div>
     <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 text-center">
       <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Users DB</div>
@@ -88,7 +88,7 @@ const DOCS_HTML = `<!DOCTYPE html>
           </div>
           <button onclick="runTest('GET', '/api/products?limit=3')" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold px-3 py-1 rounded-lg">Execute</button>
         </div>
-        <p class="text-[11px] text-slate-400">List all 24 curated products with category, sort, and search filters.</p>
+        <p class="text-[11px] text-slate-400">List sample catalogue products with department, collection, brand, price, variant, sort, and search filters.</p>
       </div>
 
       <!-- Endpoint 2 -->

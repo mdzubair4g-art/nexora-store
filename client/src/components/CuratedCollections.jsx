@@ -1,70 +1,101 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { CURATED_COLLECTIONS } from '../config/taxonomy';
 
-const COLLECTIONS = [
-  {
-    tag: 'Curated Edit',
-    tagColor: 'text-cyan-700 bg-cyan-50',
-    title: 'Work From Home Studio',
-    name: 'Work From Home Setup',
-    img: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500&q=80',
-    desc: 'Ultrabooks, mechanical keyboards, desk lamps & ergonomic essentials.'
-  },
-  {
-    tag: 'Trending Drop',
-    tagColor: 'text-orange-700 bg-orange-50',
-    title: 'Streetwear & Sneakers',
-    name: 'Streetwear & Sneakers',
-    img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80',
-    desc: 'Performance runners, polarized shades, chronograph watches & backpacks.'
-  },
-  {
-    tag: 'Home Upgrade',
-    tagColor: 'text-emerald-700 bg-emerald-50',
-    title: 'Smart Home & Kitchen',
-    name: 'Smart Home & Kitchen',
-    img: 'https://images.unsplash.com/photo-1585515320310-259814833e62?w=500&q=80',
-    desc: 'Air fryers, espresso brewers, mixer grinders & smart ambient lighting.'
-  },
-  {
-    tag: 'Active & Play',
-    tagColor: 'text-purple-700 bg-purple-50',
-    title: 'Pro Gaming & Fitness',
-    name: 'Pro Gaming & Fitness',
-    img: 'https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?w=500&q=80',
-    desc: 'Wireless controllers, RGB headsets, dumbbells & yoga gear.'
-  }
-];
+export function CuratedCollections({
+  collections = CURATED_COLLECTIONS,
+  selectedCollection,
+  onSelectCollection
+}) {
+  const [showAll, setShowAll] = useState(false);
 
-export function CuratedCollections({ onSelectCollection }) {
+  const visibleCollections = showAll ? collections : collections.slice(0, 8);
+
   return (
-    <section className="max-w-[1440px] mx-auto px-3 md:px-6 pt-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {COLLECTIONS.map(col => (
+    <section
+      id="collectionsAnchor"
+      className="max-w-[1440px] mx-auto px-3 md:px-6 pt-6"
+      aria-labelledby="collectionsHeading"
+    >
+      <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-cyan-700 bg-cyan-50 px-2.5 py-0.5 rounded-full">
+              Curated Lifestyle Edits
+            </span>
+            <h2 id="collectionsHeading" className="text-lg sm:text-xl font-black text-slate-900 mt-1">
+              Explore {collections.length} Curated Collections
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Multi-category themed collections connecting complementary sample products across departments.
+            </p>
+          </div>
+
           <button
             type="button"
-            key={col.title}
-            onClick={() => onSelectCollection(col.name)}
-            aria-label={`Browse ${col.title} collection`}
-            className="w-full text-left bg-white rounded-2xl p-4 shadow-sm border border-slate-100 hover:shadow-md hover:border-cyan-200 transition group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-600"
+            onClick={() => setShowAll(prev => !prev)}
+            className="btn-cyan px-4 py-2 rounded-xl text-xs font-bold shadow-sm shrink-0"
           >
-            <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${col.tagColor}`}>
-              {col.tag}
-            </span>
-            <h3 className="font-extrabold text-base mt-2 mb-2 group-hover:text-indigo-600 transition">
-              {col.title}
-            </h3>
-            <div className="overflow-hidden rounded-xl mb-2">
-              <img
-                src={col.img}
-                alt={col.title}
-                className="w-full h-40 object-cover group-hover:scale-105 transition duration-500"
-              />
-            </div>
-            <p className="text-xs text-slate-500 line-clamp-2">
-              {col.desc}
-            </p>
+            {showAll ? 'Show Top 8 Collections' : `View All ${collections.length} Collections`}
           </button>
-        ))}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {visibleCollections.map(col => {
+            const active = selectedCollection === col.name;
+            return (
+              <article
+                key={col.id}
+                className={`rounded-2xl overflow-hidden border flex flex-col justify-between transition group ${
+                  active
+                    ? 'border-cyan-500 ring-2 ring-cyan-200 bg-cyan-50/20 shadow-md'
+                    : 'border-slate-100 bg-white hover:shadow-md hover:border-cyan-200'
+                }`}
+              >
+                {/* Collection Banner */}
+                <div>
+                  <div className={`relative h-36 bg-gradient-to-r ${col.gradient} overflow-hidden`}>
+                    <img
+                      src={col.image || '/nexora-placeholder.svg'}
+                      alt={col.name}
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = '/nexora-placeholder.svg';
+                      }}
+                      className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
+                    <span className={`absolute top-3 left-3 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm ${col.tagColor}`}>
+                      {col.tag}
+                    </span>
+                    <span className="absolute top-3 right-3 bg-slate-950/75 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">
+                      {col.productCount !== undefined ? `${col.productCount} items` : 'Sample edit'}
+                    </span>
+                    <h3 className="absolute bottom-2.5 left-3 right-3 font-black text-white text-base leading-snug drop-shadow">
+                      {col.name}
+                    </h3>
+                  </div>
+
+                  <p className="text-xs text-slate-600 p-3.5 pb-2 line-clamp-2">
+                    {col.description}
+                  </p>
+                </div>
+
+                <div className="px-3.5 pb-3.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => onSelectCollection(col.name)}
+                    className="w-full py-2 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition flex items-center justify-center gap-1.5"
+                  >
+                    <span>View Collection</span>
+                    <i className="fa-solid fa-arrow-right text-[10px]"></i>
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

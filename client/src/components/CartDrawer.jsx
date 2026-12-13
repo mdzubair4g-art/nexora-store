@@ -63,8 +63,12 @@ export function CartDrawer({ onProceedToCheckout }) {
                 className="flex gap-3 border border-slate-100 rounded-xl p-3 bg-slate-50/50"
               >
                 <img
-                  src={item.image}
+                  src={item.image || '/nexora-placeholder.svg'}
                   alt={item.title}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/nexora-placeholder.svg';
+                  }}
                   className="w-16 h-16 object-contain bg-white rounded-lg p-1 border border-slate-200 shrink-0"
                 />
                 <div className="flex-1 min-w-0">

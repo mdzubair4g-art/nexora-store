@@ -4,13 +4,14 @@ export function ComparePanel({ items = [], isOpen, onOpen, onClose, onRemove, on
   if (!items.length) return null;
 
   const rows = [
+    { label: 'SKU', render: product => product.sku || '—' },
     { label: 'Brand', render: product => product.brand || '—' },
-    { label: 'Category', render: product => product.category || '—' },
-    { label: 'Selling price', render: product => '₹' + Number(product.price || 0).toLocaleString('en-IN') },
-    { label: 'Listed MRP', render: product => '₹' + Number(product.mrp || 0).toLocaleString('en-IN') },
-    { label: 'Rating', render: product => (Number(product.rating) > 0 ? Number(product.rating).toFixed(1) + ' / 5' : 'Not rated') },
-    { label: 'Sample reviews', render: product => Number(product.reviewsCount || 0).toLocaleString('en-IN') },
-    { label: 'Stock', render: product => (Number(product.stock) > 0 ? Number(product.stock) + ' available' : 'Out of stock') },
+    { label: 'Department', render: product => product.category || '—' },
+    { label: 'Sample price', render: product => '₹' + Number(product.price || 0).toLocaleString('en-IN') },
+    { label: 'Sample MRP', render: product => (Number(product.mrp) > Number(product.price) ? '₹' + Number(product.mrp).toLocaleString('en-IN') : '—') },
+    { label: 'Rating', render: product => (Number(product.reviewsCount) > 0 && Number(product.rating) > 0 ? Number(product.rating).toFixed(1) + ' / 5' : 'No reviews yet') },
+    { label: 'Reviews', render: product => Number(product.reviewsCount || 0).toLocaleString('en-IN') },
+    { label: 'Demo stock', render: product => (Number(product.stock) > 0 ? Number(product.stock) + ' sample units' : 'Out of stock') },
     { label: 'Variants', render: product => Array.isArray(product.variants) && product.variants.length ? product.variants.join(', ') : 'Standard' },
     { label: 'Highlights', render: product => Array.isArray(product.highlights) && product.highlights.length ? product.highlights.join(' • ') : '—' }
   ];

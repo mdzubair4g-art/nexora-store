@@ -6,15 +6,38 @@ function getAuthHeader() {
 }
 
 export const api = {
+  // Taxonomy (departments, collections, brands with live counts)
+  async getTaxonomy() {
+    const res = await fetch(API_BASE + '/products/taxonomy');
+    if (!res.ok) throw new Error('Failed to load marketplace taxonomy.');
+    return res.json();
+  },
+
+  // Search suggestions
+  async getSuggestions(q) {
+    const res = await fetch(API_BASE + '/products/suggestions?q=' + encodeURIComponent(q || ''));
+    if (!res.ok) return { suggestions: [] };
+    return res.json();
+  },
+
   // Products
   async getProducts(params = {}) {
     const qs = new URLSearchParams();
     if (params.category && params.category !== 'All') qs.append('category', params.category);
     if (params.collection) qs.append('collection', params.collection);
+    if (params.brand && params.brand !== 'All') qs.append('brand', params.brand);
+    if (params.sku) qs.append('sku', params.sku);
     if (params.flashOnly) qs.append('flashOnly', 'true');
+    if (params.section) qs.append('section', params.section);
     if (params.search) qs.append('search', params.search);
     if (params.priceRange && params.priceRange !== 'all') qs.append('priceRange', params.priceRange);
+    if (params.minPrice !== undefined && params.minPrice !== '') qs.append('minPrice', params.minPrice);
+    if (params.maxPrice !== undefined && params.maxPrice !== '') qs.append('maxPrice', params.maxPrice);
+    if (params.variant) qs.append('variant', params.variant);
+    if (params.inStock) qs.append('inStock', 'true');
     if (params.sort && params.sort !== 'featured') qs.append('sort', params.sort);
+    if (params.page) qs.append('page', String(params.page));
+    if (params.limit) qs.append('limit', String(params.limit));
 
     const res = await fetch(API_BASE + '/products?' + qs.toString());
     if (!res.ok) {
@@ -55,6 +78,18 @@ export const api = {
       const error = new Error(err.error || 'Failed to update product');
       error.status = res.status;
       throw error;
+    }
+    return res.json();
+  },
+
+  async deleteProduct(id) {
+    const res = await fetch(API_BASE + '/products/' + id, {
+      method: 'DELETE',
+      headers: getAuthHeader()
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to delete product');
     }
     return res.json();
   },
@@ -157,7 +192,7 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ amount, receipt })
     });
-    if (!res.ok) throw new Error('Failed to create payment order');
+    if (!res.ok) throw new Error('Failed to create demo payment order');
     return res.json();
   },
 
@@ -188,6 +223,18 @@ export const api = {
     const res = await fetch(API_BASE + '/orders', { headers: getAuthHeader() });
     if (!res.ok) throw new Error('Failed to fetch orders');
     return res.json();
+  },
+
+  // Newsletter
+  async subscribeNewsletter(email) {
+    const res = await fetch(API_BASE + '/newsletter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Subscription failed');
+    return data;
   },
 
   // Admin API inspector

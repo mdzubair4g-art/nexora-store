@@ -1,117 +1,133 @@
-# NEXORA — Full-Stack Marketplace Portfolio Project
+# NEXORA.in — Multi-Category Marketplace Portfolio Project
 
-NEXORA is an e-commerce marketplace portfolio project built with **React 18, Vite, Tailwind CSS, Node.js, Express, and SQLite**. It demonstrates a frontend connected to a backend REST API, account authentication, catalogue search and filters, cart and wishlist flows, administrator-only product publishing, and demo order records.
+NEXORA.in is a modern full-stack e-commerce marketplace demonstration built with **React 18, Vite, Tailwind CSS, Node.js, Express REST API, PostgreSQL (`DATABASE_URL`) for persistent cloud deployments, and native SQLite (`node:sqlite`) for local zero-config development**.
 
-> **Demo notice:** product listings, prices, ratings, stock and discounts are sample data. UPI/card checkout simulates a response only; no real payment provider is connected and no money is charged. PIN lookup identifies a postal area only; it does not verify courier availability, COD coverage, shipping fees or delivery dates. On Vercel, SQLite is stored in temporary `/tmp` space, so account, wishlist and order records are not durable across serverless cold starts. This deployment is for portfolio demonstration, not a live store.
+> **Sample data & demo notice:** Product listings (105 sample products), sample MRPs, demo stock counts, and simulated checkout records are illustrative portfolio data—not verified supplier inventory. Ratings are displayed only when genuine customer reviews exist in the database. UPI/card checkout simulates a gateway response only; no real payment provider is contacted and no money is charged. Postal PIN lookup identifies a postal area only and does not verify courier serviceability, shipping fees, or delivery dates.
+
+---
 
 ## Architecture
 
 ```text
-Browser → React + Vite + Tailwind CSS → /api → Node.js + Express → SQLite
+Browser → React 18 + Vite + Tailwind CSS → /api → Node.js + Express → PostgreSQL (DATABASE_URL) / Local SQLite
 ```
 
-- **Frontend:** reusable React components, responsive styling, and Context API for account, cart and wishlist state.
-- **Backend:** Express REST routes for authentication, products, orders, wishlist, coupons, postal-area lookup, simulated payments and admin statistics.
-- **Database:** SQLite tables for users, products, orders, reviews, wishlist, coupons and API logs.
-- **Authentication:** JWT bearer tokens and bcrypt password hashing.
+- **Centralized Taxonomy (`shared/taxonomy.json`):** Single source of truth consumed by both backend validation and frontend navigation/filters for all **11 departments** and **16 curated collections**.
+- **Dual-Mode Database Engine (`server/db.js` + `server/migrations.js`):**
+  - Uses **PostgreSQL (`pg.Pool`)** automatically when `DATABASE_URL` (or `POSTGRES_URL`) is configured (e.g., Neon Postgres on Vercel), providing persistent accounts, orders, wishlists, reviews, and inventory across cold starts.
+  - Falls back to **Node.js native SQLite (`node:sqlite` `DatabaseSync`)** for local development with zero external setup.
+  - Safe, non-destructive migrations (`schema_migrations` table) and **idempotent SKU-based seeding (`server/seed.js`)** that upserts catalog metadata and collection links without wiping customer accounts, orders, wishlists, reviews, or admin stock/price edits.
 
-## Features
+---
 
-- Browse departments and curated collections.
-- Search, filter by price and sort products.
-- Open product details and view sample review information.
-- Add products to cart and adjust quantities.
-- Register, sign in and manage a personal wishlist.
-- Admin-only product publishing, inventory management (sample price, MRP and stock updates), and statistics.
-- Compare up to three products side by side using price, rating, stock and product details.
-- Recently viewed products are saved on the current device, with an option to clear the history.
-- View demo order records for the signed-in account.
-- Resolve an Indian postal PIN to its postal area.
-- Try simulated payment and demo Cash on Delivery flows.
+## Departments (11)
 
-## Run locally
+1. **Mobiles & Tablets**
+2. **Computers & Accessories**
+3. **Audio & Wearables**
+4. **Fashion & Footwear**
+5. **Home & Kitchen**
+6. **Beauty & Personal Care**
+7. **Fitness & Sports**
+8. **Gaming & Consoles**
+9. **Books & Stationery**
+10. **Travel & Lifestyle**
+11. **Kids & Family**
 
-Requires **Node.js 22.13 or newer** and npm.
+---
 
-Install the dependencies:
+## Curated Collections (16)
 
+Every product can belong to multiple relevant collections via the relational `product_collections` table:
+
+1. **Mobile Essentials**
+2. **Laptop & Creator Setup**
+3. **Audio & Wearables**
+4. **Gaming Zone**
+5. **Men's Everyday Style**
+6. **Women's Style**
+7. **Streetwear & Sneakers**
+8. **Smart Home Upgrades**
+9. **Kitchen Essentials**
+10. **Beauty & Self-Care**
+11. **Fitness & Outdoors**
+12. **Study & Desk Essentials**
+13. **Travel Essentials**
+14. **Home Décor & Living**
+15. **Kids & Family**
+16. **Everyday Carry**
+
+---
+
+## Key Features
+
+- **Modern Storefront:** Announcement bar, responsive navigation with mega-menu & live autocomplete search suggestions, hero carousel, 11-department grid, 16-collection showcase with live product counts, Trending Products, New Arrivals, Featured Products, Special Sample Offers, Recommended Categories, Recently Viewed, Newsletter demo signup, and multi-column footer.
+- **Advanced Search & Filtering:** Search across product name, brand, SKU, department, collection, tags, and description; filter by department, collection, brand, price bracket or min/max INR, variant keyword, and available sample stock; sort by featured, newest, price low-to-high, price high-to-low, or reviewed rating; Load More pagination (16 per page) and URL query state sync.
+- **Rich Product Details:** Multi-image gallery, unique SKU, technical specifications table, variants selector, quantity selector, sample price breakdown, related products, similar collections, and authenticated customer reviews.
+- **Shopping Experience:** Cart drawer with sample coupon validation (`NEXORA10`, `WELCOME20`, `FESTIVE500`), side-by-side product comparison (up to 3 items), persistent wishlist, postal-area PIN lookup, and clearly labelled demo checkout & order history.
+- **Admin Seller Studio & Inventory Manager:** Role-restricted (`role === 'admin'`) dashboard to add products with unique SKUs and multi-collection assignments, search inventory by SKU/name/brand, edit full product details, adjust price/MRP/stock, delete products, and inspect live API traffic.
+
+---
+
+## Local Setup
+
+Requires **Node.js 22.13+** and npm.
+
+1. Install dependencies:
+   ```powershell
+   npm install
+   npm install --prefix client
+   ```
+2. (Optional) Copy `.env.example` to `.env` and customize `JWT_SECRET` or `DATABASE_URL` (if omitted, local SQLite `server/nexora.db` is used automatically).
+3. Run idempotent migrations & seed (105 sample products):
+   ```powershell
+   npm run seed
+   ```
+4. Start the backend API (Terminal 1) and Vite frontend dev server (Terminal 2):
+   ```powershell
+   npm run server
+   npm run client
+   ```
+   Open **http://localhost:3000** (Vite proxies `/api` to `http://localhost:5000`).
+
+To build and serve everything from port `5000`:
 ```powershell
-npm install
-npm install --prefix client
+npm run build
+npm start
 ```
 
-Start the backend in Terminal 1:
+> Local development demo accounts (only seeded when `NODE_ENV !== 'production'` and `NEXORA_DISABLE_DEMO_USERS !== 'true'`):
+> - Shopper: `alex@nexora.in` / `nexora123`
+> - Admin: `admin@nexora.in` / `nexora123`
 
-```powershell
-npm run server
-```
+---
 
-Start the frontend in Terminal 2:
-
-```powershell
-npm run client
-```
-
-Open **http://localhost:3000**. Vite proxies `/api` requests to the Express backend on port 5000.
-
-Build the frontend:
-
-```powershell
-npm run build --prefix client
-```
-
-To serve the compiled frontend and API together locally, build first and then run `npm start`.
-
-## Environment variables
+## Environment Variables
 
 | Variable | Purpose |
 | --- | --- |
-| `JWT_SECRET` | Private JWT signing secret; required in production and should be at least 32 bytes. |
-| `CORS_ORIGINS` | Comma-separated trusted origins when frontend and API use different domains. |
-| `NODE_ENV` | Use `production` to enable production-mode settings. |
+| `DATABASE_URL` | PostgreSQL connection string for persistent production storage (optional locally; falls back to SQLite). |
+| `JWT_SECRET` | Private JWT signing secret (required when `NODE_ENV=production`). |
+| `CORS_ORIGINS` | Comma-separated allowed origins when frontend and API run on separate domains. |
+| `NODE_ENV` | Set to `production` in deployed environments. |
+| `NEXORA_DISABLE_DEMO_USERS` | Set to `true` to prevent seeding local demo shopper/admin credentials. |
+| `ADMIN_SEED_EMAIL` / `ADMIN_SEED_PASSWORD` | Optional env vars to safely provision an initial administrator account idempotently in production without committing credentials. |
 
-Never commit real `.env` files, database credentials, JWT secrets or customer data.
+---
 
-## API examples
+## Deployment Requirements (Vercel)
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| GET | `/api/health` | Backend health and runtime information |
-| POST | `/api/auth/register` | Register a shopper account |
-| POST | `/api/auth/login` | Sign in and receive a JWT |
-| GET | `/api/auth/me` | Read the current signed-in account |
-| GET | `/api/products` | Browse and filter the catalogue |
-| GET | `/api/products/:id` | Read a product and its reviews |
-| PATCH | `/api/products/:id` | Update sample price, MRP and stock (administrator only) |
-| POST | `/api/orders` | Create a demo order (authenticated) |
-| GET | `/api/orders` | Read the signed-in user's order history |
-| GET/POST | `/api/wishlist` | Read or update the signed-in user's wishlist |
-| GET | `/api/shipping/pincode/:pincode` | Resolve a postal area only |
-| GET | `/api/payments/methods` | List demo payment methods |
+- **Build Command:** `cd client && npm install && npm run build` (configured in `vercel.json`)
+- **Output Directory:** `client/dist`
+- **Serverless API Entry:** `api/index.js` wrapping `server/server.js`
+- **Required Production Env Vars:**
+  - `DATABASE_URL` (e.g., Neon / Vercel Postgres connection string)
+  - `JWT_SECRET` (strong random secret)
+- **SEO & Crawling:** Includes dynamic `/sitemap.xml`, `/robots.txt`, Open Graph metadata, and per-view `<title>` updates.
 
-Administrator endpoints require an authenticated administrator account.
+---
 
-## Security and known limitations
+## Repository & Live Deployment
 
-- Order placement, order history and wishlist routes require authentication.
-- Customer identity is derived from the signed JWT, not trusted from a supplied email.
-- Order totals, product prices, coupon discounts and stock are recalculated by the backend.
-- Product publishing, sample inventory updates and database statistics are administrator-only.
-- Product comparison and recently viewed history are stored in the shopper's browser; they are not synced between devices.
-- Passwords are hashed with bcrypt; production startup requires a private `JWT_SECRET`.
-- UPI/card payment endpoints are simulations. They do not contact Razorpay, Stripe, UPI apps or banks.
-- PIN lookup does not integrate a courier partner or provide verified delivery promises.
-- Vercel's temporary SQLite storage is not durable. A persistent database is required before accounts and orders can be used in real deployments.
-- Seed catalogue data is not verified supplier inventory, pricing or real promotional data.
-
-## Roadmap
-
-1. Connect persistent PostgreSQL storage for deployed accounts, wishlists and orders.
-2. Add automated API tests and deployment smoke tests.
-3. Integrate a payment provider only if the project is intentionally prepared for real transactions.
-4. Integrate a courier service before offering delivery dates, shipping fees or serviceability.
-5. Connect verified supplier inventory and genuine store policies before any public store launch.
-
-## Repository
-
-- GitHub: https://github.com/mdzubair4g-art/nexora-store
+- **GitHub:** https://github.com/mdzubair4g-art/nexora-store
+- **Live Production URL:** https://nexora-store-zeta.vercel.app/

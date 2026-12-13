@@ -3,7 +3,7 @@ import { api } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 
-export function CheckoutModal({ isOpen, onClose, onOrderPlaced }) {
+export function CheckoutModal({ isOpen, onClose, onOrderPlaced, onOpenAuth }) {
   const { cart, finalTotal, subtotal, couponDiscount, coupon, clearCart } = useCart();
   const { user } = useAuth();
 
@@ -125,6 +125,22 @@ export function CheckoutModal({ isOpen, onClose, onOrderPlaced }) {
         </div>
 
         <form onSubmit={handleConfirmOrder} className="space-y-4 text-xs">
+          {!user && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-amber-900">
+                Sign in to save demo orders to your account history.
+              </span>
+              {onOpenAuth && (
+                <button
+                  type="button"
+                  onClick={() => { onClose(); onOpenAuth(); }}
+                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white"
+                >
+                  Sign In
+                </button>
+              )}
+            </div>
+          )}
           {/* Section 1: Delivery Address & Postal-Area Lookup */}
           <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
@@ -139,7 +155,7 @@ export function CheckoutModal({ isOpen, onClose, onOrderPlaced }) {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <label className="text-[10px] text-slate-500 font-semibold block mb-0.5">Recipient Name</label>
                 <input
@@ -162,8 +178,8 @@ export function CheckoutModal({ isOpen, onClose, onOrderPlaced }) {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <div className="col-span-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="sm:col-span-1">
                 <label className="text-[10px] text-slate-500 font-semibold block mb-0.5">PIN Code</label>
                 <input
                   type="text"
@@ -176,7 +192,7 @@ export function CheckoutModal({ isOpen, onClose, onOrderPlaced }) {
                   className="w-full border rounded-xl px-2.5 py-1.5 bg-white font-mono font-bold text-xs"
                 />
               </div>
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <label className="text-[10px] text-slate-500 font-semibold block mb-0.5">Detected City / State</label>
                 <input
                   type="text"

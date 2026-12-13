@@ -1,158 +1,223 @@
 const path = require('node:path');
 const fs = require('node:fs');
 
-// In serverless environments (Vercel / AWS Lambda), the deployment bundle is read-only.
-// Writable storage is in /tmp.
+const DATABASE_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+const isPostgres = Boolean(DATABASE_URL && DATABASE_URL.trim());
 const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
-const dbDir = isServerless ? '/tmp' : __dirname;
-const dbPath = path.join(dbDir, 'nexora.db');
 
-// If on serverless and db doesn't exist in /tmp yet, copy seed database if present
-if (isServerless && !fs.existsSync(dbPath)) {
-  const sourceDb = path.join(__dirname, 'nexora.db');
-  if (fs.existsSync(sourceDb)) {
-    try {
-      fs.copyFileSync(sourceDb, dbPath);
-    } catch (e) {
-      console.warn('Could not copy seed db to /tmp, will initialize fresh:', e);
+function convertPlaceholders(sql) {
+  let out = '';
+  let paramIndex = 1;
+  let inSingleQuote = false;
+
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i];
+    if (ch === "'") {
+      out += ch;
+      if (inSingleQuote && sql[i + 1] === "'") {
+        out += "'";
+        i++;
+      } else {
+        inSingleQuote = !inSingleQuote;
+      }
+    } else if (ch === '?' && !inSingleQuote) {
+      out += '$' + paramIndex++;
+    } else {
+      out += ch;
     }
   }
+  return out;
 }
 
-let DatabaseSync;
-try {
-  ({ DatabaseSync } = require('node:sqlite'));
-} catch (err) {
-  console.error('node:sqlite DatabaseSync not found in current Node runtime:', err);
+let pool = null;
+let sqliteDb = null;
+
+if (isPostgres) {
+  const { Pool } = require('pg');
+  const needsSsl =
+    !DATABASE_URL.includes('localhost') &&
+    !DATABASE_URL.includes('127.0.0.1') &&
+    !DATABASE_URL.includes('sslmode=disable');
+
+  pool = new Pool({
+    connectionString: DATABASE_URL,
+    ssl: needsSsl ? { rejectUnauthorized: false } : false,
+    max: isServerless ? 3 : 10,
+    idleTimeoutMillis: 20000,
+    connectionTimeoutMillis: 10000
+  });
+} else {
+  const { DatabaseSync } = require('node:sqlite');
+  const dbDir = isServerless ? '/tmp' : __dirname;
+  const dbPath = path.join(dbDir, 'nexora.db');
+
+  if (isServerless && !fs.existsSync(dbPath)) {
+    const sourceDb = path.join(__dirname, 'nexora.db');
+    if (fs.existsSync(sourceDb)) {
+      try {
+        fs.copyFileSync(sourceDb, dbPath);
+      } catch (err) {
+        console.warn('Could not copy seed db to /tmp:', err.message);
+      }
+    }
+  }
+  sqliteDb = new DatabaseSync(dbPath);
 }
 
-let db;
-if (DatabaseSync) {
-  db = new DatabaseSync(dbPath);
+function createSqliteAdapter(conn) {
+  return {
+    isPostgres: false,
+    async all(sql, params = []) {
+      return conn.prepare(sql).all(...params);
+    },
+    async get(sql, params = []) {
+      const row = conn.prepare(sql).get(...params);
+      return row === undefined ? null : row;
+    },
+    async run(sql, params = []) {
+      const info = conn.prepare(sql).run(...params);
+      return {
+        changes: Number(info.changes || 0),
+        lastInsertRowid: info.lastInsertRowid != null ? Number(info.lastInsertRowid) : null
+      };
+    },
+    async insertGetId(sql, params = []) {
+      const info = conn.prepare(sql).run(...params);
+      return Number(info.lastInsertRowid);
+    },
+    async exec(sql) {
+      conn.exec(sql);
+    }
+  };
+}
 
-  // Initialize schema
-  db.exec(`
-    PRAGMA foreign_keys = ON;
+function createPgAdapter(clientOrPool) {
+  return {
+    isPostgres: true,
+    async all(sql, params = []) {
+      const res = await clientOrPool.query(convertPlaceholders(sql), params);
+      return res.rows;
+    },
+    async get(sql, params = []) {
+      const res = await clientOrPool.query(convertPlaceholders(sql), params);
+      return res.rows[0] || null;
+    },
+    async run(sql, params = []) {
+      const res = await clientOrPool.query(convertPlaceholders(sql), params);
+      return {
+        changes: Number(res.rowCount || 0),
+        lastInsertRowid: res.rows?.[0]?.id != null ? Number(res.rows[0].id) : null
+      };
+    },
+    async insertGetId(sql, params = []) {
+      const pgSql = /\bRETURNING\b/i.test(sql) ? sql : `${sql.trim().replace(/;$/, '')} RETURNING id`;
+      const res = await clientOrPool.query(convertPlaceholders(pgSql), params);
+      return res.rows?.[0]?.id != null ? Number(res.rows[0].id) : null;
+    },
+    async exec(sql) {
+      await clientOrPool.query(sql);
+    }
+  };
+}
 
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      email TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
-      role TEXT DEFAULT 'shopper',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
+const baseAdapter = isPostgres ? createPgAdapter(pool) : createSqliteAdapter(sqliteDb);
 
-    CREATE TABLE IF NOT EXISTS products (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT NOT NULL,
-      brand TEXT NOT NULL,
-      category TEXT NOT NULL,
-      collection TEXT NOT NULL,
-      price INTEGER NOT NULL,
-      mrp INTEGER NOT NULL,
-      rating REAL DEFAULT 4.5,
-      reviews_count INTEGER DEFAULT 0,
-      flash_deal INTEGER DEFAULT 0,
-      variants_json TEXT DEFAULT '["Standard"]',
-      image TEXT NOT NULL,
-      highlights_json TEXT DEFAULT '[]',
-      stock INTEGER DEFAULT 50,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
+const db = {
+  ...baseAdapter,
+  isPostgres,
+  isServerless,
+  engineName: isPostgres ? 'PostgreSQL (Persistent)' : 'SQLite (Node.js native DatabaseSync)',
+  async transaction(fn) {
+    if (isPostgres) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const tx = createPgAdapter(client);
+        const result = await fn(tx);
+        await client.query('COMMIT');
+        return result;
+      } catch (err) {
+        try {
+          await client.query('ROLLBACK');
+        } catch (rollbackErr) {
+          /* preserve original error */
+        }
+        throw err;
+      } finally {
+        client.release();
+      }
+    } else {
+      sqliteDb.exec('BEGIN IMMEDIATE');
+      try {
+        const tx = createSqliteAdapter(sqliteDb);
+        const result = await fn(tx);
+        sqliteDb.exec('COMMIT');
+        return result;
+      } catch (err) {
+        try {
+          sqliteDb.exec('ROLLBACK');
+        } catch (rollbackErr) {
+          /* preserve original error */
+        }
+        throw err;
+      }
+    }
+  },
+  async close() {
+    if (pool) await pool.end();
+  }
+};
 
-    CREATE TABLE IF NOT EXISTS reviews (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      product_id INTEGER NOT NULL,
-      user_name TEXT NOT NULL,
-      rating INTEGER NOT NULL,
-      comment TEXT NOT NULL,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
-    );
+let initPromise = null;
 
-    CREATE TABLE IF NOT EXISTS orders (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      order_id TEXT UNIQUE NOT NULL,
-      user_id INTEGER,
-      user_email TEXT NOT NULL,
-      items_json TEXT NOT NULL,
-      subtotal INTEGER NOT NULL,
-      discount INTEGER NOT NULL DEFAULT 0,
-      total_amount INTEGER NOT NULL,
-      payment_method TEXT NOT NULL,
-      payment_status TEXT NOT NULL DEFAULT 'COMPLETED',
-      payment_id TEXT,
-      shipping_address TEXT NOT NULL,
-      city TEXT,
-      state TEXT,
-      pincode TEXT,
-      status TEXT DEFAULT 'Confirmed',
-      tracking_stage TEXT DEFAULT 'Packed',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
+async function ensureDatabaseReady() {
+  if (!initPromise) {
+    initPromise = (async () => {
+      const { runMigrations } = require('./migrations');
+      await runMigrations(db);
 
-    CREATE TABLE IF NOT EXISTS wishlist (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_email TEXT NOT NULL,
-      product_id INTEGER NOT NULL,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE(user_email, product_id)
-    );
+      // Auto-seed safely if catalog is empty (idempotent & non-destructive)
+      const countRow = await db.get('SELECT COUNT(*) AS count FROM products');
+      if (!countRow || Number(countRow.count) === 0) {
+        const { seed } = require('./seed');
+        await seed({ quiet: true });
+      }
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
 
-    CREATE TABLE IF NOT EXISTS coupons (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      code TEXT UNIQUE NOT NULL,
-      discount_percent INTEGER NOT NULL,
-      max_discount INTEGER,
-      min_order INTEGER DEFAULT 0,
-      active INTEGER DEFAULT 1
-    );
-
-    CREATE TABLE IF NOT EXISTS api_logs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      method TEXT NOT NULL,
-      endpoint TEXT NOT NULL,
-      status_code INTEGER NOT NULL,
-      details TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  // Auto-seed if products table is empty (e.g. fresh cold start on Vercel)
+async function logApiCall(method, endpoint, statusCode, details = '') {
   try {
-    const countCheck = db.prepare('SELECT count(*) as count FROM products').get();
-    if (!countCheck || countCheck.count === 0) {
-      console.log('Database empty, auto-seeding products...');
-      const { seed } = require('./seed');
-      seed();
+    await db.run(
+      'INSERT INTO api_logs (method, endpoint, status_code, details) VALUES (?, ?, ?, ?)',
+      [method, endpoint, Number(statusCode), String(details).slice(0, 200)]
+    );
+
+    if (isPostgres) {
+      await db.exec(`
+        DELETE FROM api_logs
+        WHERE id NOT IN (
+          SELECT id FROM api_logs ORDER BY id DESC LIMIT 100
+        )
+      `);
+    } else {
+      await db.exec(`
+        DELETE FROM api_logs WHERE id NOT IN (
+          SELECT id FROM api_logs ORDER BY id DESC LIMIT 100
+        )
+      `);
     }
   } catch (err) {
-    console.error('Auto-seed check error:', err);
-  }
-}
-
-function logApiCall(method, endpoint, statusCode, details = '') {
-  if (!db) return;
-  try {
-    const stmt = db.prepare(`
-      INSERT INTO api_logs (method, endpoint, status_code, details)
-      VALUES (?, ?, ?, ?)
-    `);
-    stmt.run(method, endpoint, statusCode, String(details).slice(0, 200));
-
-    // Keep log table pruned to latest 100 entries
-    db.exec(`
-      DELETE FROM api_logs WHERE id NOT IN (
-        SELECT id FROM api_logs ORDER BY id DESC LIMIT 100
-      )
-    `);
-  } catch (err) {
-    console.error('Failed to log API call:', err);
+    // Non-fatal logging failure
   }
 }
 
 module.exports = {
   db,
+  ensureDatabaseReady,
   logApiCall
 };

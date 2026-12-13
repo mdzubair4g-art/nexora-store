@@ -39,8 +39,12 @@ export function WishlistModal() {
                 className="flex items-center gap-3 border border-slate-100 rounded-xl p-3 bg-slate-50/50"
               >
                 <img
-                  src={p.image}
+                  src={p.image || '/nexora-placeholder.svg'}
                   alt={p.title}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/nexora-placeholder.svg';
+                  }}
                   className="w-14 h-14 object-contain bg-white rounded-lg p-1 border border-slate-200 shrink-0"
                 />
                 <div className="flex-1 min-w-0">

@@ -4,7 +4,8 @@ const cors = require('cors');
 const path = require('node:path');
 const fs = require('node:fs');
 const { authMiddleware } = require('./middleware/auth');
-const { logApiCall } = require('./db');
+const { db, ensureDatabaseReady, logApiCall } = require('./db');
+const taxonomy = require('../shared/taxonomy.json');
 
 const authRoutes = require('./routes/auth');
 const productRoutes = require('./routes/products');
@@ -15,6 +16,7 @@ const shippingRoutes = require('./routes/shipping');
 const paymentRoutes = require('./routes/payments');
 const statsRoutes = require('./routes/stats');
 const docsRoutes = require('./routes/docs');
+const newsletterRoutes = require('./routes/newsletter');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -29,12 +31,25 @@ app.use((req, res, next) => {
   next();
 });
 
-// Enable CORS for frontend development
-const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:5000').split(',').map(origin => origin.trim()).filter(Boolean);
+const defaultOrigins = [
+  'http://localhost:3000',
+  'http://localhost:5000',
+  'https://nexora-store-zeta.vercel.app'
+];
+if (process.env.VERCEL_URL) {
+  defaultOrigins.push(`https://${process.env.VERCEL_URL}`);
+}
+const envOrigins = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
+const allowedOrigins = Array.from(new Set([...defaultOrigins, ...envOrigins]));
 
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
+      return callback(null, true);
+    }
     const error = new Error('Origin is not allowed by CORS');
     error.status = 403;
     return callback(error);
@@ -43,25 +58,44 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-app.use(express.json({ limit: '64kb', strict: true }));
+app.use(express.json({ limit: '128kb', strict: true }));
+
+// Ensure database migrations & idempotent seeding are initialized before API/SSR routes
+app.use(async (req, res, next) => {
+  if (req.path.startsWith('/api') || req.path === '/sitemap.xml') {
+    try {
+      await ensureDatabaseReady();
+    } catch (err) {
+      return next(err);
+    }
+  }
+  return next();
+});
+
 app.use(authMiddleware);
 
 // Health check endpoint
-app.get('/api/health', (req, res) => {
-  logApiCall('GET', '/api/health', 200, 'Server healthy');
+app.get('/api/health', async (req, res) => {
+  await logApiCall('GET', '/api/health', 200, 'Server healthy');
+  const persistenceNote = db.isPostgres
+    ? 'Persistent PostgreSQL via DATABASE_URL.'
+    : (db.isServerless
+        ? 'Temporary serverless SQLite storage (/tmp); configure DATABASE_URL for persistent production storage.'
+        : 'Local SQLite file on the host disk.');
+
   res.json({
     status: 'online',
     platform: 'NEXORA.in Full-Stack Engine',
-    database: 'SQLite (Node.js native DatabaseSync)',
-    persistence: process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
-      ? 'Temporary serverless storage; records may be lost after a cold start.'
-      : 'Local SQLite file on the host disk.',
-    checkoutMode: 'Portfolio simulation only; no real payment or courier is connected.',
+    database: db.engineName,
+    persistence: persistenceNote,
+    checkoutMode: 'Portfolio demonstration only; no real payment or courier is connected.',
+    departmentsCount: taxonomy.departments.length,
+    collectionsCount: taxonomy.collections.length,
     timestamp: new Date().toISOString()
   });
 });
 
-// Mount Routes
+// Mount API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
@@ -70,8 +104,30 @@ app.use('/api/coupons', couponRoutes);
 app.use('/api/shipping', shippingRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/stats', statsRoutes);
+app.use('/api/newsletter', newsletterRoutes);
 app.use('/api-docs', docsRoutes);
 app.get('/api', (req, res) => res.redirect('/api-docs'));
+
+// Dynamic Sitemap for SEO
+app.get('/sitemap.xml', async (req, res, next) => {
+  try {
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const products = await db.all('SELECT id FROM products ORDER BY id ASC');
+    const urls = [
+      `${baseUrl}/`,
+      ...taxonomy.departments.map(d => `${baseUrl}/?department=${encodeURIComponent(d.name)}`),
+      ...taxonomy.collections.map(c => `${baseUrl}/?collection=${encodeURIComponent(c.name)}`),
+      ...products.map(p => `${baseUrl}/?product=${p.id}`)
+    ];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+      .map(u => `  <url><loc>${u.replace(/&/g, '&amp;')}</loc></url>`)
+      .join('\n')}\n</urlset>`;
+    res.setHeader('Content-Type', 'application/xml');
+    return res.send(xml);
+  } catch (err) {
+    return next(err);
+  }
+});
 
 // Static Client Serving (Production Bundle)
 const clientDist = path.join(__dirname, '../client/dist');
@@ -102,14 +158,21 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: message });
 });
 
-if (!process.env.VERCEL) {
-  app.listen(PORT, () => {
-    console.log(`===============================================`);
-    console.log(`  NEXORA.in REST API Engine running on :${PORT} `);
-    console.log(`  Database: SQLite (server/nexora.db)          `);
-    console.log(`  Ready for Client & Payment/Shipping Requests `);
-    console.log(`===============================================`);
-  });
+if (!process.env.VERCEL && require.main === module) {
+  ensureDatabaseReady()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`===============================================`);
+        console.log(`  NEXORA.in REST API Engine running on :${PORT} `);
+        console.log(`  Database: ${db.engineName}`);
+        console.log(`  Departments: ${taxonomy.departments.length} | Collections: ${taxonomy.collections.length}`);
+        console.log(`===============================================`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to initialize database:', err);
+      process.exit(1);
+    });
 }
 
 module.exports = app;

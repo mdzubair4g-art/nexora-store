@@ -2,29 +2,40 @@ import React, { useState, useEffect } from 'react';
 
 const HERO_SLIDES = [
   {
-    badge: "Interactive Marketplace Demo",
-    title: "Explore Tech, Audio & Everyday Essentials",
-    subtitle: "Browse sample listings, compare products, and save your favourites to a personal wishlist.",
-    img: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&q=80",
-    bg: "from-[#0f172a] via-[#1e1b4b] to-[#0e7490]"
+    badge: 'Multi-Category Demo Marketplace',
+    title: 'Discover 100+ Sample Products Across 11 Departments',
+    subtitle: 'Browse Mobiles, Laptops, Audio, Fashion, Home, Beauty, Fitness, Gaming, Books, Travel & Kids — backed by a real REST API.',
+    img: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700&q=80',
+    bg: 'from-[#0f172a] via-[#1e1b4b] to-[#0e7490]',
+    ctaPrimary: 'Browse 16 Collections',
+    ctaAction: 'collections'
   },
   {
-    badge: "Gaming & Fitness Picks",
-    title: "Build Your Setup. Find Your Next Favourite.",
-    subtitle: "Explore example products with category filters, search, and detailed product views.",
-    img: "https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?w=600&q=80",
-    bg: "from-[#111827] via-[#311042] to-[#be185d]"
+    badge: 'Laptop & Creator Setup',
+    title: 'Upgrade Your Workspace, Studio & Everyday Carry',
+    subtitle: 'Compare specs side-by-side, inspect multi-image galleries, and explore curated collections built for creators and students.',
+    img: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=700&q=80',
+    bg: 'from-[#0f172a] via-[#0f3460] to-[#0284c7]',
+    ctaPrimary: 'Shop Creator Setup',
+    ctaAction: 'creator'
   },
   {
-    badge: "Home & Lifestyle",
-    title: "A Curated Space for Everyday Discoveries",
-    subtitle: "Try cart management and a clearly labelled simulated checkout. No real payment is taken.",
-    img: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80",
-    bg: "from-[#064e3b] via-[#0f766e] to-[#0284c7]"
+    badge: 'Gaming, Fitness & Lifestyle',
+    title: 'Curated Picks for Play, Travel & Home Living',
+    subtitle: 'Try interactive wishlist saving, coupon validation (NEXORA10), and a clearly labelled simulated checkout flow.',
+    img: 'https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?w=700&q=80',
+    bg: 'from-[#111827] via-[#311042] to-[#be185d]',
+    ctaPrimary: 'View Sample Offers',
+    ctaAction: 'offers'
   }
 ];
 
-export function HeroBanner({ onShopFlashDeals, onExploreCatalog }) {
+export function HeroBanner({
+  onShopFlashDeals,
+  onExploreCatalog,
+  onBrowseCollections,
+  onSelectCollection
+}) {
   const [slideIndex, setSlideIndex] = useState(0);
 
   useEffect(() => {
@@ -36,65 +47,87 @@ export function HeroBanner({ onShopFlashDeals, onExploreCatalog }) {
 
   const slide = HERO_SLIDES[slideIndex];
 
+  const handlePrimaryCta = () => {
+    if (slide.ctaAction === 'collections') onBrowseCollections?.();
+    else if (slide.ctaAction === 'creator') onSelectCollection?.('Laptop & Creator Setup');
+    else onShopFlashDeals?.();
+  };
+
   return (
     <section className="max-w-[1440px] mx-auto px-3 md:px-6 pt-4">
-      <div className="relative rounded-2xl overflow-hidden shadow-md">
+      <div className="relative rounded-2xl overflow-hidden shadow-md border border-slate-200/40">
         <div
-          className={`min-h-[250px] md:min-h-[320px] bg-gradient-to-r ${slide.bg} text-white p-6 md:p-12 flex flex-col md:flex-row items-center justify-between gap-6 transition-all duration-700`}
+          className={`min-h-[260px] md:min-h-[330px] bg-gradient-to-r ${slide.bg} text-white p-6 sm:p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-6 transition-all duration-700`}
         >
-          <div className="max-w-xl space-y-3">
-            <span className="inline-block bg-cyan-400 text-slate-950 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
+          <div className="max-w-xl space-y-3 text-center md:text-left">
+            <span className="inline-block bg-cyan-400 text-slate-950 text-[10px] sm:text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
               {slide.badge}
             </span>
-            <h1 className="text-2xl md:text-4xl font-black leading-tight">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black leading-tight">
               {slide.title}
             </h1>
-            <p className="text-xs md:text-sm text-slate-200">
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
               {slide.subtitle}
             </p>
-            <div className="pt-1 flex flex-wrap gap-3">
+            <div className="pt-2 flex flex-wrap justify-center md:justify-start gap-2.5 sm:gap-3">
               <button
                 type="button"
-                onClick={onShopFlashDeals}
+                onClick={handlePrimaryCta}
                 className="btn-primary px-5 py-2.5 rounded-xl font-bold text-xs shadow"
               >
-                Browse Featured Picks
+                {slide.ctaPrimary}
               </button>
               <button
                 type="button"
                 onClick={onExploreCatalog}
                 className="bg-white/15 hover:bg-white/25 border border-white/20 px-5 py-2.5 rounded-xl font-bold text-xs transition"
               >
-                Explore Catalogue
+                Explore Full Catalogue
               </button>
             </div>
           </div>
-          <div className="hidden md:flex items-center justify-center">
+
+          <div className="hidden md:flex items-center justify-center shrink-0">
             <img
               src={slide.img}
-              alt="Featured showcase"
-              className="w-64 h-52 object-cover rounded-2xl shadow-2xl border-2 border-white/20"
+              alt={slide.title}
+              className="w-64 lg:w-72 h-52 lg:h-56 object-cover rounded-2xl shadow-2xl border-2 border-white/20"
             />
           </div>
         </div>
 
-        {/* Carousel Prev/Next Buttons */}
+        {/* Slide Arrows */}
         <button
           type="button"
-          aria-label="Previous featured slide"
+          aria-label="Previous slide"
           onClick={() => setSlideIndex(prev => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
-          className="absolute left-3 top-1/2 -translate-y-1/2 bg-slate-950/40 hover:bg-slate-950/70 text-white w-9 h-9 rounded-full flex items-center justify-center transition"
+          className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 bg-slate-950/45 hover:bg-slate-950/75 text-white w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition"
         >
           <i className="fa-solid fa-chevron-left text-xs"></i>
         </button>
         <button
           type="button"
-          aria-label="Next featured slide"
+          aria-label="Next slide"
           onClick={() => setSlideIndex(prev => (prev + 1) % HERO_SLIDES.length)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 bg-slate-950/40 hover:bg-slate-950/70 text-white w-9 h-9 rounded-full flex items-center justify-center transition"
+          className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 bg-slate-950/45 hover:bg-slate-950/75 text-white w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition"
         >
           <i className="fa-solid fa-chevron-right text-xs"></i>
         </button>
+
+        {/* Slide Dots */}
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+          {HERO_SLIDES.map((s, idx) => (
+            <button
+              key={s.badge}
+              type="button"
+              aria-label={`Go to slide ${idx + 1}`}
+              onClick={() => setSlideIndex(idx)}
+              className={`h-1.5 rounded-full transition-all ${
+                idx === slideIndex ? 'w-6 bg-cyan-400' : 'w-2 bg-white/40 hover:bg-white/70'
+              }`}
+            />
+          ))}
+        </div>
       </div>
     </section>
   );
