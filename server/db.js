@@ -176,11 +176,19 @@ async function ensureDatabaseReady() {
       const { runMigrations } = require('./migrations');
       await runMigrations(db);
 
-      // Auto-seed safely if catalog is empty (idempotent & non-destructive)
+      // Run idempotent seed when empty OR when v2 catalog migration hasn't been recorded yet
+      const migrationRow = await db.get(
+        'SELECT version FROM schema_migrations WHERE version = ?',
+        ['004_sync_expanded_catalog']
+      );
       const countRow = await db.get('SELECT COUNT(*) AS count FROM products');
-      if (!countRow || Number(countRow.count) === 0) {
+      if (!migrationRow || !countRow || Number(countRow.count) === 0) {
         const { seed } = require('./seed');
         await seed({ quiet: true });
+        await db.run(
+          'INSERT INTO schema_migrations (version) VALUES (?) ON CONFLICT (version) DO NOTHING',
+          ['004_sync_expanded_catalog']
+        );
       }
     })().catch((err) => {
       initPromise = null;

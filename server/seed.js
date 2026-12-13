@@ -67,13 +67,34 @@ async function seed(options = {}) {
   let insertedCount = 0;
   let updatedCount = 0;
 
+  const LEGACY_TITLE_ALIASES = {
+    'NX-FSH-003': 'Vanguard 30L Water-Resistant Laptop & Travel Backpack'
+  };
+
   for (const p of CATALOG_PRODUCTS) {
     const collectionsList = Array.isArray(p.collections) && p.collections.length > 0
       ? p.collections
       : ['Everyday Carry'];
     const primaryCollection = collectionsList[0];
 
-    const existing = await db.get('SELECT id FROM products WHERE sku = ?', [p.sku]);
+    let existing = await db.get('SELECT id, sku FROM products WHERE sku = ?', [p.sku]);
+    let migratedLegacy = false;
+
+    if (!existing) {
+      const aliasTitle = LEGACY_TITLE_ALIASES[p.sku];
+      existing = await db.get(
+        `SELECT id, sku FROM products
+         WHERE (sku IS NULL OR sku LIKE 'NX-LEG-%')
+           AND (LOWER(title) = ? OR (? IS NOT NULL AND LOWER(title) = ?))
+         LIMIT 1`,
+        [
+          p.title.toLowerCase(),
+          aliasTitle ? aliasTitle.toLowerCase() : null,
+          aliasTitle ? aliasTitle.toLowerCase() : ''
+        ]
+      );
+      if (existing) migratedLegacy = true;
+    }
 
     let productId;
     if (!existing) {
@@ -111,49 +132,107 @@ async function seed(options = {}) {
       insertedCount++;
     } else {
       productId = existing.id;
-      // Preserve admin-edited price, mrp, stock, and real customer reviews/ratings
-      await db.run(
-        `UPDATE products SET
-          title = ?,
-          brand = ?,
-          category = ?,
-          collection = ?,
-          collections_json = ?,
-          short_description = ?,
-          detailed_description = ?,
-          specs_json = ?,
-          flash_deal = ?,
-          is_demo = 1,
-          is_trending = ?,
-          is_new_arrival = ?,
-          is_featured = ?,
-          variants_json = ?,
-          image = ?,
-          gallery_json = ?,
-          highlights_json = ?,
-          tags_json = ?
-        WHERE id = ?`,
-        [
-          p.title,
-          p.brand,
-          p.category,
-          primaryCollection,
-          JSON.stringify(collectionsList),
-          p.shortDescription || '',
-          p.detailedDescription || '',
-          JSON.stringify(p.specifications || {}),
-          p.flashDeal ? 1 : 0,
-          p.isTrending ? 1 : 0,
-          p.isNewArrival ? 1 : 0,
-          p.isFeatured ? 1 : 0,
-          JSON.stringify(p.variants || ['Standard']),
-          p.image,
-          JSON.stringify(p.gallery || [p.image]),
-          JSON.stringify(p.highlights || []),
-          JSON.stringify(p.tags || []),
-          productId
-        ]
-      );
+      // Preserve admin-edited price, mrp, stock; if migrating a v1 legacy row, sync true rating/count from actual reviews table
+      if (migratedLegacy) {
+        const revAgg = await db.get(
+          'SELECT COUNT(*) AS count, AVG(rating) AS avg_rating FROM reviews WHERE product_id = ?',
+          [productId]
+        );
+        const trueCount = Number(revAgg?.count || 0);
+        const trueRating = trueCount > 0 ? Number(Number(revAgg.avg_rating).toFixed(1)) : 0;
+
+        await db.run(
+          `UPDATE products SET
+            sku = ?,
+            title = ?,
+            brand = ?,
+            category = ?,
+            collection = ?,
+            collections_json = ?,
+            short_description = ?,
+            detailed_description = ?,
+            specs_json = ?,
+            rating = ?,
+            reviews_count = ?,
+            flash_deal = ?,
+            is_demo = 1,
+            is_trending = ?,
+            is_new_arrival = ?,
+            is_featured = ?,
+            variants_json = ?,
+            image = ?,
+            gallery_json = ?,
+            highlights_json = ?,
+            tags_json = ?
+          WHERE id = ?`,
+          [
+            p.sku,
+            p.title,
+            p.brand,
+            p.category,
+            primaryCollection,
+            JSON.stringify(collectionsList),
+            p.shortDescription || '',
+            p.detailedDescription || '',
+            JSON.stringify(p.specifications || {}),
+            trueRating,
+            trueCount,
+            p.flashDeal ? 1 : 0,
+            p.isTrending ? 1 : 0,
+            p.isNewArrival ? 1 : 0,
+            p.isFeatured ? 1 : 0,
+            JSON.stringify(p.variants || ['Standard']),
+            p.image,
+            JSON.stringify(p.gallery || [p.image]),
+            JSON.stringify(p.highlights || []),
+            JSON.stringify(p.tags || []),
+            productId
+          ]
+        );
+      } else {
+        await db.run(
+          `UPDATE products SET
+            title = ?,
+            brand = ?,
+            category = ?,
+            collection = ?,
+            collections_json = ?,
+            short_description = ?,
+            detailed_description = ?,
+            specs_json = ?,
+            flash_deal = ?,
+            is_demo = 1,
+            is_trending = ?,
+            is_new_arrival = ?,
+            is_featured = ?,
+            variants_json = ?,
+            image = ?,
+            gallery_json = ?,
+            highlights_json = ?,
+            tags_json = ?
+          WHERE id = ?`,
+          [
+            p.title,
+            p.brand,
+            p.category,
+            primaryCollection,
+            JSON.stringify(collectionsList),
+            p.shortDescription || '',
+            p.detailedDescription || '',
+            JSON.stringify(p.specifications || {}),
+            p.flashDeal ? 1 : 0,
+            p.isTrending ? 1 : 0,
+            p.isNewArrival ? 1 : 0,
+            p.isFeatured ? 1 : 0,
+            JSON.stringify(p.variants || ['Standard']),
+            p.image,
+            JSON.stringify(p.gallery || [p.image]),
+            JSON.stringify(p.highlights || []),
+            JSON.stringify(p.tags || []),
+            productId
+          ]
+        );
+      }
       updatedCount++;
     }
 
