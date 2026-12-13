@@ -1,6 +1,7 @@
 # NEXORA.in — Multi-Category Marketplace Portfolio Project
 
 **Live Storefront:** https://nexora-store-zeta.vercel.app/  
+**Admin Management Dashboard:** https://nexora-store-zeta.vercel.app/admin (Admin Auth Required)  
 **Interactive API Explorer:** https://nexora-store-zeta.vercel.app/api-docs  
 **Live Health & DB Status:** https://nexora-store-zeta.vercel.app/api/health  
 **GitHub Repository:** https://github.com/mdzubair4g-art/nexora-store
@@ -70,7 +71,14 @@ Every product can belong to multiple relevant collections via the relational `pr
 - **Advanced Search & Filtering:** Search across product name, brand, SKU, department, collection, tags, and description; filter by department, collection, brand, price bracket or min/max INR, variant keyword, and available sample stock; sort by featured, newest, price low-to-high, price high-to-low, or reviewed rating; Load More pagination (16 per page) and URL query state sync.
 - **Rich Product Details:** Multi-image gallery, unique SKU, technical specifications table, variants selector, quantity selector, sample price breakdown, related products, similar collections, and authenticated customer reviews.
 - **Shopping Experience:** Cart drawer with sample coupon validation (`NEXORA10`, `WELCOME20`, `FESTIVE500`), side-by-side product comparison (up to 3 items), persistent wishlist, postal-area PIN lookup, and clearly labelled demo checkout & order history.
-- **Admin Seller Studio & Inventory Manager:** Role-restricted (`role === 'admin'`) dashboard to add products with unique SKUs and multi-collection assignments, search inventory by SKU/name/brand, edit full product details, adjust price/MRP/stock, delete products, and inspect live API traffic.
+- **Admin Backend Management Dashboard (`/admin`):** Separate dark-navy & cyan/purple portal strictly gated behind administrator JWT authentication (`role === 'admin'`). Modules include:
+  - **Overview:** Real database metrics, product/stock/customer/order counts, DB latency & connectivity, and live department/collection charts.
+  - **Product Management:** Add, edit, delete, SKU search, inline stock/price edits, image presets, and multi-collection tagging.
+  - **Departments & Collections:** Live DB-backed taxonomy CRUD and multi-product collection assignments.
+  - **Customer Accounts:** Directory search, demo order/wishlist counts, and `active` / `suspended` access toggles.
+  - **Demo Order Management:** Order inspector clearly displaying payment simulation status (`DEMO_SIMULATED` / `DEMO_COD_RECORDED`) and demo order status transitions.
+  - **Inventory & Audit Logs:** Low-stock/out-of-stock alerts, transactional bulk stock/price editor, and `inventory_logs` history.
+  - **Backend Monitoring & API Explorer:** Express response mix (`2xx`/`4xx`/`5xx`), live `api_logs`, error log filtering, route registry, and `/api-docs` link.
 
 ---
 
@@ -135,6 +143,7 @@ npm start
 ## Repository & Live Deployment
 
 - **Live Production Storefront:** https://nexora-store-zeta.vercel.app/
+- **Admin Dashboard (`/admin`):** https://nexora-store-zeta.vercel.app/admin
 - **Interactive API Explorer:** https://nexora-store-zeta.vercel.app/api-docs
 - **Live API Health Check:** https://nexora-store-zeta.vercel.app/api/health
 - **XML Sitemap:** https://nexora-store-zeta.vercel.app/sitemap.xml

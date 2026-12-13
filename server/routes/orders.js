@@ -77,6 +77,7 @@ router.post('/', requireAuth, async (req, res, next) => {
 
     const orderRecord = await db.transaction(async (tx) => {
       const normalizedItems = [];
+      const prevStockMap = new Map();
       let subtotal = 0;
 
       for (const item of items) {
@@ -117,6 +118,7 @@ router.post('/', requireAuth, async (req, res, next) => {
         const variant = variants.includes(requestedVariant) ? requestedVariant : (variants[0] || 'Standard');
         subtotal += Number(product.price) * qty;
 
+        prevStockMap.set(Number(product.id), Number(product.stock));
         normalizedItems.push({
           id: Number(product.id),
           sku: product.sku || '',
@@ -196,6 +198,13 @@ router.post('/', requireAuth, async (req, res, next) => {
           error.status = 409;
           throw error;
         }
+        const prevStock = prevStockMap.get(item.id) ?? item.qty;
+        const nextStock = Math.max(0, prevStock - item.qty);
+        await tx.run(
+          `INSERT INTO inventory_logs (product_id, sku, product_title, previous_stock, new_stock, delta, reason, changed_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [item.id, item.sku || `NX-${item.id}`, item.title, prevStock, nextStock, -item.qty, `Demo order ${orderId}`, email]
+        );
       }
 
       return tx.get('SELECT * FROM orders WHERE id = ?', [insertedId]);

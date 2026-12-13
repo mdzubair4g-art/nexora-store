@@ -34,6 +34,7 @@ jobs:
           node --check server/seed.js
           node --check server/data/catalogSeed.js
           node --check server/middleware/auth.js
+          node --check server/routes/admin.js
           node --check server/routes/auth.js
           node --check server/routes/coupons.js
           node --check server/routes/docs.js

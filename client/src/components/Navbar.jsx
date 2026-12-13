@@ -194,15 +194,32 @@ export function Navbar({
           {/* Right Utility Actions */}
           <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 order-2 lg:order-3">
             {user?.role === 'admin' && (
-              <button
-                type="button"
-                onClick={onToggleServerDrawer}
-                className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold hover:bg-emerald-500/25 transition"
-                title="Open Admin API & Database Inspector"
-              >
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>API Inspector</span>
-              </button>
+              <>
+                <a
+                  href="/admin"
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
+                      e.preventDefault();
+                      window.history.pushState({}, '', '/admin');
+                      window.dispatchEvent(new PopStateEvent('popstate'));
+                    }
+                  }}
+                  className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-purple-500/20 border border-purple-400/35 text-purple-200 text-[11px] font-bold hover:bg-purple-500/30 transition"
+                  title="Open Backend Admin Dashboard (/admin)"
+                >
+                  <i className="fa-solid fa-shield-halved text-cyan-300"></i>
+                  <span>Admin Portal</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={onToggleServerDrawer}
+                  className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold hover:bg-emerald-500/25 transition"
+                  title="Open Admin API & Database Inspector"
+                >
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span>API Inspector</span>
+                </button>
+              </>
             )}
 
             <button
@@ -382,6 +399,21 @@ export function Navbar({
               </button>
               {user?.role === 'admin' && (
                 <>
+                  <a
+                    href="/admin"
+                    onClick={(e) => {
+                      if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
+                        e.preventDefault();
+                        setMobileMenuOpen(false);
+                        window.history.pushState({}, '', '/admin');
+                        window.dispatchEvent(new PopStateEvent('popstate'));
+                      }
+                    }}
+                    className="flex-1 min-w-[130px] px-3 py-2 rounded-xl bg-purple-500/20 border border-purple-400/30 text-purple-200 text-xs font-bold text-left"
+                  >
+                    <i className="fa-solid fa-shield-halved mr-1.5 text-cyan-300"></i>
+                    Admin Portal
+                  </a>
                   <button
                     type="button"
                     onClick={() => { setMobileMenuOpen(false); onOpenSeller(); }}

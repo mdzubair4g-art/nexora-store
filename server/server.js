@@ -17,6 +17,7 @@ const paymentRoutes = require('./routes/payments');
 const statsRoutes = require('./routes/stats');
 const docsRoutes = require('./routes/docs');
 const newsletterRoutes = require('./routes/newsletter');
+const adminRoutes = require('./routes/admin');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -83,14 +84,27 @@ app.get('/api/health', async (req, res) => {
         ? 'Temporary serverless SQLite storage (/tmp); configure DATABASE_URL for persistent production storage.'
         : 'Local SQLite file on the host disk.');
 
+  let departmentsCount = taxonomy.departments.length;
+  let collectionsCount = taxonomy.collections.length;
+  try {
+    const [dRow, cRow] = await Promise.all([
+      db.get('SELECT COUNT(*) as c FROM departments'),
+      db.get('SELECT COUNT(*) as c FROM collections')
+    ]);
+    if (dRow && Number(dRow.c) > 0) departmentsCount = Number(dRow.c);
+    if (cRow && Number(cRow.c) > 0) collectionsCount = Number(cRow.c);
+  } catch {
+    // Fallback to static taxonomy counts before migrations complete
+  }
+
   res.json({
     status: 'online',
     platform: 'NEXORA.in Full-Stack Engine',
     database: db.engineName,
     persistence: persistenceNote,
     checkoutMode: 'Portfolio demonstration only; no real payment or courier is connected.',
-    departmentsCount: taxonomy.departments.length,
-    collectionsCount: taxonomy.collections.length,
+    departmentsCount,
+    collectionsCount,
     timestamp: new Date().toISOString()
   });
 });
@@ -105,6 +119,7 @@ app.use('/api/shipping', shippingRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/newsletter', newsletterRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api-docs', docsRoutes);
 app.get('/api', (req, res) => res.redirect('/api-docs'));
 
@@ -112,11 +127,17 @@ app.get('/api', (req, res) => res.redirect('/api-docs'));
 app.get('/sitemap.xml', async (req, res, next) => {
   try {
     const baseUrl = `${req.protocol}://${req.get('host')}`;
-    const products = await db.all('SELECT id FROM products ORDER BY id ASC');
+    const [products, deptRows, colRows] = await Promise.all([
+      db.all('SELECT id FROM products ORDER BY id ASC'),
+      db.all('SELECT name FROM departments ORDER BY id ASC'),
+      db.all('SELECT name FROM collections ORDER BY id ASC')
+    ]);
+    const depts = deptRows.length ? deptRows : taxonomy.departments;
+    const cols = colRows.length ? colRows : taxonomy.collections;
     const urls = [
       `${baseUrl}/`,
-      ...taxonomy.departments.map(d => `${baseUrl}/?department=${encodeURIComponent(d.name)}`),
-      ...taxonomy.collections.map(c => `${baseUrl}/?collection=${encodeURIComponent(c.name)}`),
+      ...depts.map(d => `${baseUrl}/?department=${encodeURIComponent(d.name)}`),
+      ...cols.map(c => `${baseUrl}/?collection=${encodeURIComponent(c.name)}`),
       ...products.map(p => `${baseUrl}/?product=${p.id}`)
     ];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
@@ -155,6 +176,7 @@ app.use((err, req, res, next) => {
       : status === 400
         ? 'The request body is invalid.'
         : 'Internal server error. Please try again later.';
+  logApiCall(req.method, req.originalUrl || req.path || '/api', status, String(err?.message || message).slice(0, 120)).catch(() => {});
   res.status(status).json({ error: message });
 });
 

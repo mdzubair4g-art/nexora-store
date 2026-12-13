@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const { db } = require('../db');
 
 const DEVELOPMENT_JWT_SECRET = 'nexora_local_development_secret_only';
 const JWT_SECRET = process.env.JWT_SECRET ||
@@ -33,11 +34,30 @@ function authMiddleware(req, res, next) {
   }
 }
 
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   if (!req.user) {
     return res.status(401).json({ error: 'Authentication required' });
   }
-  return next();
+
+  try {
+    const dbUser = await db.get('SELECT id, name, email, role, status FROM users WHERE id = ?', [req.user.id]);
+    if (!dbUser) {
+      return res.status(401).json({ error: 'Account no longer exists. Please sign in again.' });
+    }
+    if (dbUser.status === 'suspended') {
+      return res.status(403).json({ error: 'This account has been suspended by an administrator.' });
+    }
+    req.user = {
+      id: Number(dbUser.id),
+      name: dbUser.name,
+      email: dbUser.email,
+      role: dbUser.role,
+      status: dbUser.status || 'active'
+    };
+    return next();
+  } catch (err) {
+    return next(err);
+  }
 }
 
 function requireRole(...roles) {

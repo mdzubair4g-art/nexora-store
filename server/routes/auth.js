@@ -81,7 +81,18 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
-    const user = { id: userRecord.id, name: userRecord.name, email: userRecord.email, role: userRecord.role };
+    if (userRecord.status === 'suspended') {
+      await logApiCall('POST', '/api/auth/login', 403, 'Suspended user login rejected');
+      return res.status(403).json({ error: 'This account has been suspended. Contact an administrator.' });
+    }
+
+    const user = {
+      id: Number(userRecord.id),
+      name: userRecord.name,
+      email: userRecord.email,
+      role: userRecord.role,
+      status: userRecord.status || 'active'
+    };
     const token = jwt.sign(user, JWT_SECRET, { expiresIn: '7d' });
 
     await logApiCall('POST', '/api/auth/login', 200, 'User authenticated');
@@ -94,7 +105,7 @@ router.post('/login', async (req, res, next) => {
 // Current user info
 router.get('/me', requireAuth, async (req, res, next) => {
   try {
-    const user = await db.get('SELECT id, name, email, role, created_at FROM users WHERE id = ?', [req.user.id]);
+    const user = await db.get('SELECT id, name, email, role, status, created_at FROM users WHERE id = ?', [req.user.id]);
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }

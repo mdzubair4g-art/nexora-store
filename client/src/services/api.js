@@ -237,10 +237,149 @@ export const api = {
     return data;
   },
 
+  // Health check
+  async getHealth() {
+    const res = await fetch(API_BASE + '/health');
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Failed to check backend health');
+    return data;
+  },
+
   // Admin API inspector
   async getStats() {
     const res = await fetch(API_BASE + '/stats', { headers: getAuthHeader() });
     if (!res.ok) throw new Error('Failed to fetch stats');
     return res.json();
+  },
+
+  // Internal helper for authenticated admin calls
+  async _adminFetch(path, options = {}) {
+    const headers = { ...getAuthHeader(), ...(options.headers || {}) };
+    if (options.body && !headers['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
+    const res = await fetch(API_BASE + path, { ...options, headers });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const error = new Error(data.error || 'Admin request failed');
+      error.status = res.status;
+      throw error;
+    }
+    return data;
+  },
+
+  // Admin Dashboard — Overview
+  getAdminOverview() {
+    return this._adminFetch('/admin/overview');
+  },
+
+  // Admin Dashboard — Customers
+  getAdminCustomers(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.search) qs.set('search', params.search);
+    if (params.status && params.status !== 'all') qs.set('status', params.status);
+    if (params.page) qs.set('page', String(params.page));
+    if (params.limit) qs.set('limit', String(params.limit));
+    return this._adminFetch(`/admin/customers?${qs.toString()}`);
+  },
+
+  updateCustomerStatus(id, status) {
+    return this._adminFetch(`/admin/customers/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status })
+    });
+  },
+
+  // Admin Dashboard — Demo Orders
+  getAdminOrders(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.search) qs.set('search', params.search);
+    if (params.status && params.status !== 'all') qs.set('status', params.status);
+    if (params.page) qs.set('page', String(params.page));
+    if (params.limit) qs.set('limit', String(params.limit));
+    return this._adminFetch(`/admin/orders?${qs.toString()}`);
+  },
+
+  updateAdminOrderStatus(orderId, status) {
+    return this._adminFetch(`/admin/orders/${encodeURIComponent(orderId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status })
+    });
+  },
+
+  // Admin Dashboard — Inventory Logs & Bulk Management
+  getInventoryHistory(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.search) qs.set('search', params.search);
+    if (params.limit) qs.set('limit', String(params.limit));
+    return this._adminFetch(`/admin/inventory/history?${qs.toString()}`);
+  },
+
+  bulkUpdateInventory(updates, reason) {
+    return this._adminFetch('/admin/inventory/bulk', {
+      method: 'PATCH',
+      body: JSON.stringify({ updates, reason })
+    });
+  },
+
+  // Admin Dashboard — Departments & Collections
+  getAdminDepartments() {
+    return this._adminFetch('/admin/departments');
+  },
+
+  createDepartment(payload) {
+    return this._adminFetch('/admin/departments', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  updateDepartment(id, payload) {
+    return this._adminFetch(`/admin/departments/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  deleteDepartment(id) {
+    return this._adminFetch(`/admin/departments/${id}`, {
+      method: 'DELETE'
+    });
+  },
+
+  getAdminCollections() {
+    return this._adminFetch('/admin/collections');
+  },
+
+  createCollection(payload) {
+    return this._adminFetch('/admin/collections', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  updateCollection(id, payload) {
+    return this._adminFetch(`/admin/collections/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  deleteCollection(id) {
+    return this._adminFetch(`/admin/collections/${id}`, {
+      method: 'DELETE'
+    });
+  },
+
+  assignCollectionProducts(id, productIds) {
+    return this._adminFetch(`/admin/collections/${id}/assign`, {
+      method: 'POST',
+      body: JSON.stringify({ productIds })
+    });
+  },
+
+  // Admin Dashboard — Backend Monitoring & API Explorer
+  getAdminMonitoring() {
+    return this._adminFetch('/admin/monitoring');
   }
 };

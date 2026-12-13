@@ -59,7 +59,17 @@ function formatProduct(p) {
   };
 }
 
-// GET /api/products/taxonomy - returns centralized departments & collections with live counts
+// Helper to load active department and collection sets from DB (backed by taxonomy.json seed)
+async function getLiveTaxonomySets() {
+  const deptRows = await db.all('SELECT name FROM departments');
+  const colRows = await db.all('SELECT name FROM collections');
+  return {
+    departments: new Set(deptRows.length ? deptRows.map(r => r.name) : taxonomy.departments.map(d => d.name)),
+    collections: new Set(colRows.length ? colRows.map(r => r.name) : taxonomy.collections.map(c => c.name))
+  };
+}
+
+// GET /api/products/taxonomy - returns live departments & collections with product counts
 router.get('/taxonomy', async (req, res, next) => {
   try {
     const deptCountsRows = await db.all('SELECT category, COUNT(*) AS count FROM products GROUP BY category');
@@ -68,12 +78,34 @@ router.get('/taxonomy', async (req, res, next) => {
     const colCountsRows = await db.all('SELECT collection_name, COUNT(*) AS count FROM product_collections GROUP BY collection_name');
     const colCounts = Object.fromEntries(colCountsRows.map(r => [r.collection_name, Number(r.count)]));
 
-    const departments = taxonomy.departments.map(d => ({
+    const dbDepts = await db.all('SELECT * FROM departments ORDER BY id ASC');
+    const dbCols = await db.all('SELECT * FROM collections ORDER BY id ASC');
+
+    const departments = (dbDepts.length ? dbDepts.map(d => ({
+      dbId: Number(d.id),
+      id: d.slug,
+      name: d.name,
+      shortName: d.short_name || d.name,
+      icon: d.icon,
+      bg: d.bg,
+      text: d.text,
+      hover: d.hover,
+      description: d.description
+    })) : taxonomy.departments).map(d => ({
       ...d,
       productCount: deptCounts[d.name] || 0
     }));
 
-    const collections = taxonomy.collections.map(c => ({
+    const collections = (dbCols.length ? dbCols.map(c => ({
+      dbId: Number(c.id),
+      id: c.slug,
+      name: c.name,
+      tag: c.tag,
+      tagColor: c.tag_color,
+      gradient: c.gradient,
+      image: c.image,
+      description: c.description
+    })) : taxonomy.collections).map(c => ({
       ...c,
       productCount: colCounts[c.name] || 0
     }));
@@ -108,15 +140,13 @@ router.get('/suggestions', async (req, res, next) => {
       [term, term, term, term]
     );
 
-    const matchingDepartments = taxonomy.departments
-      .filter(d => d.name.toLowerCase().includes(q))
-      .slice(0, 3)
-      .map(d => ({ type: 'department', label: d.name, value: d.name }));
+    const [deptRows, colRows] = await Promise.all([
+      db.all('SELECT name FROM departments WHERE LOWER(name) LIKE ? ORDER BY id ASC LIMIT 3', [term]),
+      db.all('SELECT name FROM collections WHERE LOWER(name) LIKE ? ORDER BY id ASC LIMIT 3', [term])
+    ]);
 
-    const matchingCollections = taxonomy.collections
-      .filter(c => c.name.toLowerCase().includes(q))
-      .slice(0, 3)
-      .map(c => ({ type: 'collection', label: c.name, value: c.name }));
+    const matchingDepartments = deptRows.map(d => ({ type: 'department', label: d.name, value: d.name }));
+    const matchingCollections = colRows.map(c => ({ type: 'collection', label: c.name, value: c.name }));
 
     const productSuggestions = matchingProducts.map(p => ({
       type: 'product',
@@ -365,7 +395,8 @@ router.post('/', requireAuth, requireRole('admin'), async (req, res, next) => {
       return res.status(400).json({ error: 'Title, department, and selling price are required.' });
     }
 
-    if (!VALID_DEPARTMENTS.has(category)) {
+    const liveTax = await getLiveTaxonomySets();
+    if (!liveTax.departments.has(category)) {
       return res.status(400).json({ error: 'Choose a valid department from the catalogue configuration.' });
     }
 
@@ -398,9 +429,9 @@ router.post('/', requireAuth, requireRole('admin'), async (req, res, next) => {
     }
 
     let collectionList = Array.isArray(collections)
-      ? collections.filter(c => VALID_COLLECTIONS.has(c))
+      ? collections.filter(c => liveTax.collections.has(c))
       : [];
-    if (collectionList.length === 0 && collection && VALID_COLLECTIONS.has(collection)) {
+    if (collectionList.length === 0 && collection && liveTax.collections.has(collection)) {
       collectionList = [collection];
     }
     if (collectionList.length === 0) {
@@ -464,6 +495,12 @@ router.post('/', requireAuth, requireRole('admin'), async (req, res, next) => {
         );
       }
 
+      await tx.run(
+        `INSERT INTO inventory_logs (product_id, sku, product_title, previous_stock, new_stock, delta, reason, changed_by)
+         VALUES (?, ?, ?, 0, ?, ?, 'Initial product creation', ?)`,
+        [insertedId, cleanSku, title.trim().slice(0, 160), stockUnits, stockUnits, req.user.email]
+      );
+
       return insertedId;
     });
 
@@ -502,7 +539,8 @@ async function updateProductHandler(req, res, next) {
       return res.status(400).json({ error: 'Product title and brand cannot be empty.' });
     }
 
-    if (!VALID_DEPARTMENTS.has(nextCategory)) {
+    const liveTax = await getLiveTaxonomySets();
+    if (!liveTax.departments.has(nextCategory)) {
       return res.status(400).json({ error: 'Select a valid department.' });
     }
 
@@ -524,7 +562,7 @@ async function updateProductHandler(req, res, next) {
 
     let nextCollections = safeJsonParse(current.collections_json, [current.collection].filter(Boolean));
     if (Array.isArray(body.collections)) {
-      const validCols = body.collections.filter(c => VALID_COLLECTIONS.has(c));
+      const validCols = body.collections.filter(c => liveTax.collections.has(c));
       if (validCols.length === 0) {
         return res.status(400).json({ error: 'Assign at least one valid collection.' });
       }
@@ -607,6 +645,26 @@ async function updateProductHandler(req, res, next) {
             [productId, colName]
           );
         }
+      }
+
+      const prevStock = Number(current.stock) || 0;
+      if (nextStock !== prevStock) {
+        await tx.run(
+          `INSERT INTO inventory_logs (product_id, sku, product_title, previous_stock, new_stock, delta, reason, changed_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            productId,
+            current.sku || `NX-LEG-${productId}`,
+            nextTitle,
+            prevStock,
+            nextStock,
+            nextStock - prevStock,
+            typeof body.stockReason === 'string' && body.stockReason.trim()
+              ? body.stockReason.trim().slice(0, 120)
+              : 'Admin inventory update',
+            req.user.email
+          ]
+        );
       }
     });
 

@@ -180,6 +180,74 @@ async function runMigrations(db) {
 
     await db.run('INSERT INTO schema_migrations (version) VALUES (?) ON CONFLICT (version) DO NOTHING', ['003_product_collections_indexes']);
   }
+
+  if (!applied.has('005_admin_dashboard_tables')) {
+    await ensureColumn(db, 'users', 'status', "TEXT DEFAULT 'active'", "TEXT DEFAULT 'active'");
+
+    await db.exec(`
+      CREATE TABLE IF NOT EXISTS departments (
+        id ${idCol},
+        slug TEXT UNIQUE NOT NULL,
+        name TEXT UNIQUE NOT NULL,
+        short_name TEXT DEFAULT '',
+        icon TEXT DEFAULT 'fa-box',
+        bg TEXT DEFAULT 'bg-cyan-100',
+        text TEXT DEFAULT 'text-cyan-700',
+        hover TEXT DEFAULT 'hover:bg-cyan-50',
+        description TEXT DEFAULT '',
+        created_at ${tsCol}
+      );
+
+      CREATE TABLE IF NOT EXISTS collections (
+        id ${idCol},
+        slug TEXT UNIQUE NOT NULL,
+        name TEXT UNIQUE NOT NULL,
+        tag TEXT DEFAULT 'Curated',
+        tag_color TEXT DEFAULT 'text-cyan-700 bg-cyan-50',
+        gradient TEXT DEFAULT 'from-slate-900 via-indigo-950 to-cyan-900',
+        image TEXT DEFAULT '',
+        description TEXT DEFAULT '',
+        created_at ${tsCol}
+      );
+
+      CREATE TABLE IF NOT EXISTS inventory_logs (
+        id ${idCol},
+        product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+        sku TEXT NOT NULL,
+        product_title TEXT NOT NULL,
+        previous_stock INTEGER NOT NULL,
+        new_stock INTEGER NOT NULL,
+        delta INTEGER NOT NULL,
+        reason TEXT DEFAULT 'Manual update',
+        changed_by TEXT DEFAULT 'system',
+        created_at ${tsCol}
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_inventory_logs_product ON inventory_logs(product_id);
+      CREATE INDEX IF NOT EXISTS idx_inventory_logs_created ON inventory_logs(created_at);
+    `);
+
+    const taxonomy = require('../shared/taxonomy.json');
+    for (const d of taxonomy.departments) {
+      await db.run(
+        `INSERT INTO departments (slug, name, short_name, icon, bg, text, hover, description)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (name) DO NOTHING`,
+        [d.id, d.name, d.shortName || d.name, d.icon, d.bg, d.text, d.hover, d.description || '']
+      );
+    }
+
+    for (const c of taxonomy.collections) {
+      await db.run(
+        `INSERT INTO collections (slug, name, tag, tag_color, gradient, image, description)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (name) DO NOTHING`,
+        [c.id, c.name, c.tag, c.tagColor, c.gradient, c.image || '', c.description || '']
+      );
+    }
+
+    await db.run('INSERT INTO schema_migrations (version) VALUES (?) ON CONFLICT (version) DO NOTHING', ['005_admin_dashboard_tables']);
+  }
 }
 
 module.exports = { runMigrations };
