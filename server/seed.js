@@ -82,17 +82,23 @@ async function seed(options = {}) {
 
     if (!existing) {
       const aliasTitle = LEGACY_TITLE_ALIASES[p.sku];
-      existing = await db.get(
-        `SELECT id, sku FROM products
-         WHERE (sku IS NULL OR sku LIKE 'NX-LEG-%')
-           AND (LOWER(title) = ? OR (? IS NOT NULL AND LOWER(title) = ?))
-         LIMIT 1`,
-        [
-          p.title.toLowerCase(),
-          aliasTitle ? aliasTitle.toLowerCase() : null,
-          aliasTitle ? aliasTitle.toLowerCase() : ''
-        ]
-      );
+      if (aliasTitle) {
+        existing = await db.get(
+          `SELECT id, sku FROM products
+           WHERE (sku IS NULL OR sku LIKE 'NX-LEG-%')
+             AND (LOWER(title) = ? OR LOWER(title) = ?)
+           LIMIT 1`,
+          [p.title.toLowerCase(), aliasTitle.toLowerCase()]
+        );
+      } else {
+        existing = await db.get(
+          `SELECT id, sku FROM products
+           WHERE (sku IS NULL OR sku LIKE 'NX-LEG-%')
+             AND LOWER(title) = ?
+           LIMIT 1`,
+          [p.title.toLowerCase()]
+        );
+      }
       if (existing) migratedLegacy = true;
     }
 
