@@ -95,9 +95,9 @@ export function Navbar({
 
       {/* B. Main Navigation Bar */}
       <div className="nav-glass text-white border-b border-indigo-900/50">
-        <div className="max-w-[1440px] mx-auto px-3 md:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 md:gap-3">
+        <div className="max-w-[1440px] mx-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-3 py-2.5 lg:flex lg:flex-wrap lg:justify-between lg:gap-3 lg:px-6">
           {/* Left: Mobile Menu Toggle + Logo + Department Mega-Menu */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0 min-w-0">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(prev => !prev)}
@@ -124,10 +124,10 @@ export function Navbar({
                 <path d="M24 15L30 25M30 15L24 25" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
               </svg>
               <div>
-                <div className="text-base sm:text-xl font-black tracking-wide sm:tracking-wider leading-none">
+                <div className="text-base sm:text-lg md:text-xl font-black tracking-wide sm:tracking-wider leading-none">
                   NEXORA<span className="text-cyan-400 text-xs font-bold">.in</span>
                 </div>
-                <div className="hidden sm:block text-[10px] text-slate-300 tracking-widest uppercase font-medium">
+                <div className="hidden md:block text-[10px] text-slate-300 tracking-widest uppercase font-medium">
                   Curated Marketplace
                 </div>
               </div>
@@ -192,7 +192,7 @@ export function Navbar({
           </div>
 
           {/* Right Utility Actions */}
-          <div className="flex items-center gap-0.5 sm:gap-1.5 md:gap-2 order-2 lg:order-3 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-1 md:gap-2 order-2 lg:order-3 shrink-0">
             {user?.role === 'admin' && (
               <>
                 <a
@@ -276,7 +276,7 @@ export function Navbar({
           </div>
 
           {/* Search Bar with Live Autocomplete Suggestions */}
-          <div ref={searchContainerRef} className="relative w-full lg:flex-1 order-3 lg:order-2">
+          <div ref={searchContainerRef} className="relative col-span-2 order-3 w-full min-w-0 lg:col-auto lg:order-2 lg:flex-1">
             <form
               onSubmit={(e) => {
                 setShowSuggestions(false);
