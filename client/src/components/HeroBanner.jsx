@@ -54,33 +54,33 @@ export function HeroBanner({
   };
 
   return (
-    <section className="max-w-[1440px] mx-auto px-3 md:px-6 pt-3 sm:pt-4">
-      <div className="relative rounded-2xl overflow-hidden shadow-md border border-slate-200/40">
+    <section className="mobile-hero-section max-w-[1440px] mx-auto px-3 md:px-6 pt-3 sm:pt-4">
+      <div className="mobile-hero-frame relative rounded-2xl overflow-hidden shadow-md border border-slate-200/40">
         <div
-          className={`min-h-[260px] md:min-h-[330px] bg-gradient-to-r ${slide.bg} text-white px-4 py-8 sm:p-8 md:p-12 pb-11 sm:pb-12 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 transition-all duration-700`}
+          className={`mobile-hero-content min-h-[260px] md:min-h-[330px] bg-gradient-to-r ${slide.bg} text-white px-4 py-8 sm:p-8 md:p-12 pb-11 sm:pb-12 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 transition-all duration-700`}
         >
-          <div className="w-full max-w-xl min-w-0 space-y-3 text-center md:text-left">
-            <span className="inline-block bg-cyan-400 text-slate-950 text-[10px] sm:text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
+          <div className="mobile-hero-copy w-full max-w-xl min-w-0 space-y-3 text-center md:text-left">
+            <span className="mobile-hero-badge inline-block bg-cyan-400 text-slate-950 text-[10px] sm:text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
               {slide.badge}
             </span>
-            <h1 className="text-lg min-[420px]:text-xl sm:text-2xl lg:text-4xl font-black leading-tight">
+            <h1 className="mobile-hero-title text-lg min-[420px]:text-xl sm:text-2xl lg:text-4xl font-black leading-tight">
               {slide.title}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            <p className="mobile-hero-subtitle text-xs sm:text-sm text-slate-200 leading-relaxed">
               {slide.subtitle}
             </p>
-            <div className="pt-1 flex w-full flex-col min-[480px]:w-auto min-[480px]:flex-row flex-wrap justify-center md:justify-start gap-2 sm:gap-3">
+            <div className="mobile-hero-actions pt-1 flex w-full flex-col min-[480px]:w-auto min-[480px]:flex-row flex-wrap justify-center md:justify-start gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={handlePrimaryCta}
-                className="btn-primary w-full min-[480px]:w-auto px-5 py-2.5 rounded-xl font-bold text-xs shadow"
+                className="mobile-hero-cta btn-primary w-full min-[480px]:w-auto px-5 py-2.5 rounded-xl font-bold text-xs shadow"
               >
                 {slide.ctaPrimary}
               </button>
               <button
                 type="button"
                 onClick={onExploreCatalog}
-                className="w-full min-[480px]:w-auto bg-white/15 hover:bg-white/25 border border-white/20 px-5 py-2.5 rounded-xl font-bold text-xs transition"
+                className="mobile-hero-cta w-full min-[480px]:w-auto bg-white/15 hover:bg-white/25 border border-white/20 px-5 py-2.5 rounded-xl font-bold text-xs transition"
               >
                 Explore Full Catalogue
               </button>
