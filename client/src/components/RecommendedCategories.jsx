@@ -26,7 +26,7 @@ export function RecommendedCategories({
           <p className="text-xs text-slate-500 mt-0.5 mb-3">
             Jump straight into popular marketplace categories
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2">
             {recommendedDepts.map(dept => (
               <button
                 key={dept.id}
