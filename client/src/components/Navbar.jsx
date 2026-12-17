@@ -95,9 +95,9 @@ export function Navbar({
 
       {/* B. Main Navigation Bar */}
       <div className="nav-glass text-white border-b border-indigo-900/50">
-        <div className="max-w-[1440px] mx-auto px-3 md:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 md:gap-3">
+        <div className="max-w-[1440px] mx-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-3 py-2.5 lg:flex lg:flex-wrap lg:justify-between lg:gap-3 lg:px-6">
           {/* Left: Mobile Menu Toggle + Logo + Department Mega-Menu */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(prev => !prev)}
@@ -110,9 +110,9 @@ export function Navbar({
             <button
               type="button"
               onClick={onResetHome}
-              className="flex items-center gap-2 px-1.5 py-1 rounded-xl hover:bg-white/10 transition text-left"
+              className="flex items-center gap-1 sm:gap-2 px-0.5 sm:px-1.5 py-1 rounded-xl hover:bg-white/10 transition text-left min-w-0"
             >
-              <svg width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <defs>
                   <linearGradient id="nxGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
                     <stop offset="0%" stopColor="#06b6d4" />
@@ -124,10 +124,10 @@ export function Navbar({
                 <path d="M24 15L30 25M30 15L24 25" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
               </svg>
               <div>
-                <div className="text-lg sm:text-xl font-black tracking-wider leading-none">
+                <div className="text-base sm:text-lg md:text-xl font-black tracking-wide sm:tracking-wider leading-none">
                   NEXORA<span className="text-cyan-400 text-xs font-bold">.in</span>
                 </div>
-                <div className="text-[9px] sm:text-[10px] text-slate-300 tracking-widest uppercase font-medium">
+                <div className="hidden md:block text-[10px] text-slate-300 tracking-widest uppercase font-medium">
                   Curated Marketplace
                 </div>
               </div>
@@ -192,7 +192,7 @@ export function Navbar({
           </div>
 
           {/* Right Utility Actions */}
-          <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 order-2 lg:order-3">
+          <div className="flex items-center gap-0.5 sm:gap-1 md:gap-2 order-2 lg:order-3 shrink-0">
             {user?.role === 'admin' && (
               <>
                 <a
@@ -225,7 +225,7 @@ export function Navbar({
             <button
               type="button"
               onClick={onOpenAuth}
-              className="px-2 sm:px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-left transition flex items-center gap-1.5"
+              className="px-1 sm:px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-left transition flex items-center gap-1.5"
               aria-label="Account"
             >
               <i className="fa-regular fa-user text-sm text-cyan-300 sm:hidden"></i>
@@ -242,7 +242,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => { if (user) setIsWishlistOpen(true); else onOpenAuth(); }}
-              className="relative px-2 sm:px-2.5 py-1.5 rounded-xl hover:bg-white/10 transition"
+              className="relative px-1 sm:px-2.5 py-1.5 rounded-xl hover:bg-white/10 transition"
               aria-label="Wishlist"
               title="View Wishlist"
             >
@@ -264,7 +264,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
-              className="relative flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 transition"
+              className="relative flex items-center gap-1 px-2 sm:gap-1.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 transition"
               aria-label="Shopping Bag"
             >
               <i className="fa-solid fa-bag-shopping text-base sm:text-lg text-cyan-300"></i>
@@ -276,13 +276,13 @@ export function Navbar({
           </div>
 
           {/* Search Bar with Live Autocomplete Suggestions */}
-          <div ref={searchContainerRef} className="relative w-full lg:flex-1 order-3 lg:order-2">
+          <div ref={searchContainerRef} className="relative col-span-2 order-3 w-full min-w-0 lg:col-auto lg:order-2 lg:flex-1">
             <form
               onSubmit={(e) => {
                 setShowSuggestions(false);
                 onSearchSubmit(e);
               }}
-              className="flex h-10 rounded-xl overflow-hidden bg-white shadow-inner focus-within:ring-2 focus-within:ring-cyan-400"
+              className="flex h-11 sm:h-10 rounded-xl overflow-hidden bg-white shadow-inner focus-within:ring-2 focus-within:ring-cyan-400"
             >
               <label htmlFor="navCategorySelect" className="sr-only">Department</label>
               <select
@@ -306,8 +306,8 @@ export function Navbar({
                   onSearchChange(e.target.value);
                   setShowSuggestions(true);
                 }}
-                placeholder="Search products, brands, SKUs, tags, or collections..."
-                className="flex-1 min-w-0 px-3.5 text-xs sm:text-sm text-slate-900 outline-none"
+                placeholder="Search products, brands, or collections..."
+                className="flex-1 min-w-0 w-0 px-3 text-sm sm:text-sm text-slate-900 outline-none placeholder:text-ellipsis"
               />
               {searchQuery && (
                 <button
