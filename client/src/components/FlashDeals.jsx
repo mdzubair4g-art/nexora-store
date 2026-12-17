@@ -34,7 +34,7 @@ export function FlashDeals({ deals = [], onOpenProductDetail, onViewAllOffers })
             No sample offers are currently highlighted in this view.
           </p>
         ) : (
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3">
             {offerItems.map(product => {
               const price = Number(product.price) || 0;
               const mrp = Number(product.mrp) || 0;

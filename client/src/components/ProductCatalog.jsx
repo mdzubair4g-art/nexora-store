@@ -250,7 +250,7 @@ export function ProductCatalog({
             </button>
           </div>
         ) : loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5" aria-label="Loading products">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5" aria-label="Loading products">
             {Array.from({ length: 8 }, (_, index) => <ProductSkeleton key={index} />)}
           </div>
         ) : products.length === 0 ? (
@@ -270,7 +270,7 @@ export function ProductCatalog({
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
               {products.map(product => (
                 <ProductCard
                   key={product.id}

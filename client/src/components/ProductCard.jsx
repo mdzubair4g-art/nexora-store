@@ -24,7 +24,7 @@ export function ProductCard({
   const stock = Number(product.stock) || 0;
 
   return (
-    <article className="group relative flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-3.5 sm:p-4 transition duration-200 hover:-translate-y-0.5 hover:border-cyan-200 hover:shadow-lg">
+    <article className="group relative flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-2.5 sm:p-4 transition duration-200 hover:-translate-y-0.5 hover:border-cyan-200 hover:shadow-lg">
       {/* Wishlist Button */}
       <button
         type="button"
@@ -51,7 +51,7 @@ export function ProductCard({
           aria-label={`View details for ${product.title}`}
         >
           {/* Consistent Image Box */}
-          <div className="relative mb-3 flex h-44 sm:h-48 items-center justify-center overflow-hidden rounded-xl bg-slate-50 p-3">
+          <div className="relative mb-3 flex h-40 min-[360px]:h-32 sm:h-48 items-center justify-center overflow-hidden rounded-xl bg-slate-50 p-3">
             <div className="absolute left-2 top-2 z-10 flex flex-wrap gap-1">
               {product.flashDeal && (
                 <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-sm">
@@ -79,10 +79,10 @@ export function ProductCard({
 
           <div className="flex items-center justify-between gap-2 text-[11px]">
             <span className="truncate font-bold text-cyan-700">{product.brand}</span>
-            <span className="max-w-[130px] truncate text-slate-400">{product.category}</span>
+            <span className="max-w-[85px] min-[420px]:max-w-[110px] sm:max-w-[130px] truncate text-slate-400">{product.category}</span>
           </div>
 
-          <h3 className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm font-bold text-slate-900 group-hover:text-indigo-700 leading-snug">
+          <h3 className="mt-1 line-clamp-2 min-h-[2.5rem] text-[13px] sm:text-sm font-bold text-slate-900 group-hover:text-indigo-700 leading-snug">
             {product.title}
           </h3>
 
@@ -114,7 +114,7 @@ export function ProductCard({
 
           {/* Sample Price & Sample MRP */}
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="text-lg font-black text-slate-900">
+            <span className="text-base sm:text-lg font-black text-slate-900">
               ₹{price.toLocaleString('en-IN')}
             </span>
             {mrp > price && (
@@ -131,19 +131,19 @@ export function ProductCard({
 
       {/* Action Buttons */}
       <div className="mt-3.5 space-y-2">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={() => addToCart(product)}
             disabled={stock <= 0}
-            className="btn-primary min-w-0 flex-1 rounded-xl py-2 px-2.5 text-xs font-bold shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary min-w-0 flex-1 rounded-xl py-2 px-1.5 text-[11px] sm:px-2.5 sm:text-xs whitespace-nowrap font-bold shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
             {stock <= 0 ? 'Out of stock' : 'Add to Cart'}
           </button>
           <button
             type="button"
             onClick={() => onOpenDetail(product)}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition shrink-0"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-[10px] sm:px-2.5 sm:text-[11px] whitespace-nowrap font-bold text-slate-700 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition shrink-0"
           >
             Details
           </button>
