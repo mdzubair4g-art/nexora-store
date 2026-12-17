@@ -15,7 +15,7 @@ export function CategoryBar({
   return (
     <nav
       aria-label="Departments"
-      className="sub-bar text-slate-200 text-xs px-3 md:px-6 py-2 flex items-center gap-4 overflow-x-auto no-scrollbar border-t border-white/5"
+      className="sub-bar text-slate-200 text-xs px-3 md:px-6 py-2 flex items-center gap-3 md:gap-4 overflow-x-auto no-scrollbar border-t border-white/5"
     >
       <button
         type="button"
@@ -51,7 +51,7 @@ export function CategoryBar({
           type="button"
           key={dept.id}
           onClick={() => onSelectCategory(dept.name)}
-          className={`hover:text-cyan-300 whitespace-nowrap transition shrink-0 ${
+          className={`hidden xl:block hover:text-cyan-300 whitespace-nowrap transition shrink-0 ${
             selectedCategory === dept.name ? 'text-cyan-300 font-bold underline underline-offset-4' : 'text-slate-200'
           }`}
         >
