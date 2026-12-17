@@ -80,14 +80,15 @@ export function Navbar({
   return (
     <header className="sticky top-0 z-40 shadow-lg">
       {/* A. Announcement Bar */}
-      <div className="bg-slate-950 text-slate-200 text-[11px] px-3 py-1.5 border-b border-cyan-500/20 text-center">
+      <div className="mobile-announcement bg-slate-950 text-slate-200 text-[11px] px-3 py-1.5 border-b border-cyan-500/20 text-center">
         <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5">
           <span className="inline-flex items-center gap-1.5 font-semibold text-cyan-300">
             <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
             NEXORA.in Demo Marketplace
           </span>
           <span className="hidden sm:inline text-slate-500">|</span>
-          <span className="text-slate-300">11 Departments • 16 Curated Collections • Sample Catalogue Only</span>
+          <span className="mobile-announcement-details text-slate-300">11 Departments • 16 Curated Collections • Sample Catalogue Only</span>
+          <span className="mobile-announcement-compact hidden text-slate-300">11 Departments • 16 Collections • Demo</span>
           <span className="hidden md:inline text-slate-500">|</span>
           <span className="hidden md:inline text-amber-300 font-medium">Simulated Checkout (No Real Payments Charged)</span>
         </div>
@@ -95,9 +96,9 @@ export function Navbar({
 
       {/* B. Main Navigation Bar */}
       <div className="nav-glass text-white border-b border-indigo-900/50">
-        <div className="max-w-[1440px] mx-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-3 py-2.5 lg:flex lg:flex-wrap lg:justify-between lg:gap-3 lg:px-6">
+        <div className="mobile-nav-layout max-w-[1440px] mx-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-3 py-2.5 lg:flex lg:flex-wrap lg:justify-between lg:gap-3 lg:px-6">
           {/* Left: Mobile Menu Toggle + Logo + Department Mega-Menu */}
-          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+          <div className="mobile-nav-brand flex min-w-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(prev => !prev)}
@@ -192,7 +193,7 @@ export function Navbar({
           </div>
 
           {/* Right Utility Actions */}
-          <div className="flex items-center gap-0.5 sm:gap-1 md:gap-2 order-2 lg:order-3 shrink-0">
+          <div className="mobile-nav-actions flex items-center gap-0.5 sm:gap-1 md:gap-2 order-2 lg:order-3 shrink-0">
             {user?.role === 'admin' && (
               <>
                 <a
@@ -276,7 +277,7 @@ export function Navbar({
           </div>
 
           {/* Search Bar with Live Autocomplete Suggestions */}
-          <div ref={searchContainerRef} className="relative col-span-2 order-3 w-full min-w-0 lg:col-auto lg:order-2 lg:flex-1">
+          <div ref={searchContainerRef} className="mobile-nav-search relative col-span-2 order-3 w-full min-w-0 lg:col-auto lg:order-2 lg:flex-1">
             <form
               onSubmit={(e) => {
                 setShowSuggestions(false);
