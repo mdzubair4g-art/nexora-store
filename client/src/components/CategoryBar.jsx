@@ -15,7 +15,7 @@ export function CategoryBar({
   return (
     <nav
       aria-label="Departments"
-      className="sub-bar text-slate-200 text-xs px-3 md:px-6 py-2 flex items-center gap-3 md:gap-4 overflow-x-auto no-scrollbar border-t border-white/5"
+      className="mobile-category-nav sub-bar text-slate-200 text-xs px-3 md:px-6 py-2 flex items-center gap-3 md:gap-4 overflow-x-auto no-scrollbar border-t border-white/5"
     >
       <button
         type="button"
@@ -25,7 +25,7 @@ export function CategoryBar({
         }`}
       >
         <i className="fa-solid fa-table-cells-large mr-1.5" aria-hidden="true"></i>
-        All Departments
+        <span className="hidden min-[420px]:inline">All Departments</span><span className="min-[420px]:hidden">Departments</span>
       </button>
 
       <button
@@ -34,7 +34,7 @@ export function CategoryBar({
         className="text-cyan-300 font-bold hover:underline whitespace-nowrap transition shrink-0"
       >
         <i className="fa-solid fa-sparkles mr-1" aria-hidden="true"></i>
-        16 Collections
+        <span className="hidden min-[420px]:inline">16 Collections</span><span className="min-[420px]:hidden">Collections</span>
       </button>
 
       <button
@@ -43,7 +43,7 @@ export function CategoryBar({
         className="text-amber-300 font-bold hover:underline whitespace-nowrap transition shrink-0"
       >
         <i className="fa-solid fa-tag mr-1" aria-hidden="true"></i>
-        Sample Offers
+        <span className="hidden min-[420px]:inline">Sample Offers</span><span className="min-[420px]:hidden">Offers</span>
       </button>
 
       {departments.map(dept => (
