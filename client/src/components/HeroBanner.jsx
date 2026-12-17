@@ -54,33 +54,33 @@ export function HeroBanner({
   };
 
   return (
-    <section className="max-w-[1440px] mx-auto px-3 md:px-6 pt-4">
+    <section className="max-w-[1440px] mx-auto px-3 md:px-6 pt-3 sm:pt-4">
       <div className="relative rounded-2xl overflow-hidden shadow-md border border-slate-200/40">
         <div
-          className={`min-h-[260px] md:min-h-[330px] bg-gradient-to-r ${slide.bg} text-white p-6 sm:p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-6 transition-all duration-700`}
+          className={`min-h-[260px] md:min-h-[330px] bg-gradient-to-r ${slide.bg} text-white px-4 py-8 sm:p-8 md:p-12 pb-11 sm:pb-12 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 transition-all duration-700`}
         >
           <div className="w-full max-w-xl min-w-0 space-y-3 text-center md:text-left">
             <span className="inline-block bg-cyan-400 text-slate-950 text-[10px] sm:text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
               {slide.badge}
             </span>
-            <h1 className="text-xl min-[420px]:text-2xl sm:text-3xl md:text-4xl font-black leading-tight">
+            <h1 className="text-lg min-[420px]:text-xl sm:text-2xl lg:text-4xl font-black leading-tight">
               {slide.title}
             </h1>
-            <p className="text-sm sm:text-sm text-slate-200 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
               {slide.subtitle}
             </p>
-            <div className="pt-2 flex flex-wrap justify-center md:justify-start gap-2.5 sm:gap-3">
+            <div className="pt-1 flex w-full flex-col min-[480px]:w-auto min-[480px]:flex-row flex-wrap justify-center md:justify-start gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={handlePrimaryCta}
-                className="btn-primary px-5 py-2.5 rounded-xl font-bold text-xs shadow"
+                className="btn-primary w-full min-[480px]:w-auto px-5 py-2.5 rounded-xl font-bold text-xs shadow"
               >
                 {slide.ctaPrimary}
               </button>
               <button
                 type="button"
                 onClick={onExploreCatalog}
-                className="bg-white/15 hover:bg-white/25 border border-white/20 px-5 py-2.5 rounded-xl font-bold text-xs transition"
+                className="w-full min-[480px]:w-auto bg-white/15 hover:bg-white/25 border border-white/20 px-5 py-2.5 rounded-xl font-bold text-xs transition"
               >
                 Explore Full Catalogue
               </button>
@@ -101,7 +101,7 @@ export function HeroBanner({
           type="button"
           aria-label="Previous slide"
           onClick={() => setSlideIndex(prev => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
-          className="hidden md:flex absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 bg-slate-950/45 hover:bg-slate-950/75 text-white w-8 h-8 sm:w-9 sm:h-9 rounded-full items-center justify-center transition"
+          className="hidden lg:flex absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 bg-slate-950/45 hover:bg-slate-950/75 text-white w-8 h-8 sm:w-9 sm:h-9 rounded-full items-center justify-center transition"
         >
           <i className="fa-solid fa-chevron-left text-xs"></i>
         </button>
@@ -109,7 +109,7 @@ export function HeroBanner({
           type="button"
           aria-label="Next slide"
           onClick={() => setSlideIndex(prev => (prev + 1) % HERO_SLIDES.length)}
-          className="hidden md:flex absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 bg-slate-950/45 hover:bg-slate-950/75 text-white w-8 h-8 sm:w-9 sm:h-9 rounded-full items-center justify-center transition"
+          className="hidden lg:flex absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 bg-slate-950/45 hover:bg-slate-950/75 text-white w-8 h-8 sm:w-9 sm:h-9 rounded-full items-center justify-center transition"
         >
           <i className="fa-solid fa-chevron-right text-xs"></i>
         </button>
